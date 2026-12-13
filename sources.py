@@ -34,7 +34,8 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
     """HTTP med artig paus och backoff vid 429/5xx. Värdar som spärrar oss upprepat hoppas över."""
     kw.setdefault("timeout", 30)
     host = url.split("/")[2]
-    limit = 8 if "myworkdayjobs" in host else 3
+    slow = "myworkdayjobs" in host or "linkedin" in host
+    limit = 8 if slow else 3
     if BLOCKED.get(host, 0) >= limit:
         return None
     for i in range(retries):
@@ -50,7 +51,7 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
                 if BLOCKED[host] >= limit:
                     log(f"   {host} spärrar (429) – hoppar över resten av körningen")
                     return None
-            wait = (40 if "myworkdayjobs" in host else 12) * (i + 1) + random.random() * 4
+            wait = (60 if "linkedin" in host else 40 if slow else 12) * (i + 1) + random.random() * 4
             log(f"   {r.status_code} på {url[:80]} – väntar {wait:.0f}s")
             time.sleep(wait)
             continue
@@ -144,7 +145,7 @@ def linkedin_list(max_pages=6):
 
 
 def linkedin_detail(jid):
-    r = get(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{jid}", base_sleep=1.5, retries=5)
+    r = get(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{jid}", base_sleep=4.0, retries=4)
     if not r or r.status_code != 200:
         return None
     soup = BeautifulSoup(r.text, "lxml")

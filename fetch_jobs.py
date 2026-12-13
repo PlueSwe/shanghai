@@ -137,6 +137,7 @@ def enrich(jobs, cache, max_details):
     # lägg titlar som ser IT-ish ut först, och hoppa över uppenbart icke-IT (sparar anrop)
     todo = [j for j in todo if not j.get("title") or C.is_it(j["title"]) or j.get("_sv_hint")
             or SWEDISH_COS.search(j.get("company") or "")]
+    todo.sort(key=lambda j: not j.get("_sv_hint"))  # svenska-kandidater först
     S.log(f"Detaljer att hämta: {len(todo)} (cache: {len(cache)})")
     t0 = time.time()
     for i, j in enumerate(todo[:max_details]):
