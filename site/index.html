@@ -92,6 +92,10 @@ li.job.hid{opacity:.45}
 .empty{padding:40px 0;color:var(--grey)}
 footer{max-width:1320px;margin:0 auto;padding:24px 20px 40px;border-top:2px solid var(--ink);color:var(--grey);font-size:14px}
 footer ul{columns:3 200px;padding-left:18px}
+footer h2{font-stretch:112%;font-size:24px;color:var(--ink);margin:0 0 6px}
+footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
+.src li span{font-variant-numeric:tabular-nums;opacity:.7}
+.src{columns:4 190px;margin:0}
 .filtbtn{display:none}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:none;z-index:5}
 @media(max-width:860px){
@@ -309,8 +313,10 @@ function start(d){
  else F=JSON.parse(JSON.stringify(PRESETS[0].f));
  $('#total').textContent=D.count;$('#tot2').textContent=D.count;
  $('#upd').textContent=`IT-annonser · uppdaterad ${D.updated} (Shanghaitid)`;
- const src=Object.entries(D.sources||{}).sort((a,b)=>b[1]-a[1]);
- $('#foot').innerHTML=`<p><b>Källor</b> – råträffar i Shanghai per källa, före IT-filtrering och dubblettrensning. En tjänst som finns både på LinkedIn och hos arbetsgivaren visas en gång.</p><ul>${src.map(([k,v])=>`<li>${esc(k)}: ${esc(v)}</li>`).join('')}</ul><p><b>Så läses språket:</b> krävs = annonsen säger att språket ska behärskas. Merit = ”plus”, ”preferred”. Engelsk annons = inget uttalat krav, men annonsen är skriven på engelska. Kinesiska krävs ej = annonsen säger det uttryckligen. Annonser skrivna på kinesiska räknas som att kinesiska krävs.</p>`;
+ const cnt={},kind={};D.jobs.forEach(r=>{[{source:r.source},...(r.also||[])].forEach(x=>{cnt[x.source]=(cnt[x.source]||0)+1});kind[r.source]=r.srckind});
+ const grp=k=>Object.entries(cnt).filter(([s])=>(kind[s]||'board')===k).sort((a,b)=>b[1]-a[1]);
+ const emp=grp('employer'),brd=grp('board'),li=a=>a.map(([k,v])=>`<li>${esc(k)} <span>${v}</span></li>`).join('');
+ $('#foot').innerHTML=`<h2>${Object.keys(cnt).length} källor med IT-jobb i Shanghai just nu</h2><p>Antal IT-annonser per källa efter dubblettrensning. Samma tjänst från flera källor räknas på varje källa men visas en gång i listan.</p><h3>Arbetsgivarnas egna jobbsidor (${emp.length})</h3><ul class="src">${li(emp)}</ul><h3>Jobbsajter (${brd.length})</h3><ul class="src">${li(brd)}</ul><p><b>Så läses språket:</b> krävs = annonsen säger att språket ska behärskas. Merit = ”plus”, ”preferred”. Engelsk annons = inget uttalat krav, men annonsen är skriven på engelska. Kinesiska krävs ej = annonsen säger det uttryckligen. Annonser skrivna på kinesiska räknas som att kinesiska krävs.</p>`;
  bind();apply();
  store.set('lastVisit',D.today);
 }

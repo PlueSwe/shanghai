@@ -71,6 +71,19 @@ def parse_posted(s, today):
     return ""
 
 
+# Källor som är jobbsajter/aggregatorer (övriga är arbetsgivarnas egna jobbsystem)
+BOARDS = {"ChinaJob", "SmartShanghai", "LinkedIn", "eFinancialCareers", "Michael Page", "Expat.com",
+          "Randstad", "JobSiteChina", "HiredChina", "eChinacities", "LaowaiCareer", "Hays", "Robert Walters"}
+
+
+def source_label(j, company):
+    """Visningsnamn för källan, t.ex. 'Riot Games (Greenhouse)'."""
+    src = j.get("source", j.get("_src", ""))
+    if src in ("Greenhouse", "Lever", "Ashby", "SmartRecruiters"):
+        return f"{company or 'Okänt'} ({src})"
+    return src
+
+
 def norm_key(title, company):
     t = re.sub(r"\(j\d+\)|\[.*?\]|[^a-z0-9一-鿿]+", " ", (title or "").lower()).strip()
     c = re.sub(r"\b(inc|ltd|co|limited|corporation|corp|china|shanghai|group|technology|technologies)\b|[^a-z0-9]+", " ",
@@ -151,7 +164,8 @@ def build_records(jobs, cache, first_seen, today):
             "company": company.strip() or "Okänt företag",
             "location": re.sub(r"\s+", " ", loc).strip()[:120],
             "url": j.get("url", ""),
-            "source": j.get("source", j.get("_src", "")),
+            "source": source_label(j, company),
+            "srckind": "board" if j.get("_src") in BOARDS else "employer",
             "posted": posted,
             "first_seen": fs,
             "role": C.role_of(title),
