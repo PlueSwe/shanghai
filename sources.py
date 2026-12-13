@@ -81,6 +81,7 @@ def is_shanghai(loc):
 
 
 # ---------------------------------------------------------------- LinkedIn
+LI_SV = ["Swedish", "Swedish speaking", "Nordic", "Scandinavian"]  # körs först, innan LinkedIn hinner spärra
 LI_KEYWORDS = [
     "software engineer", "developer", "backend", "frontend", "full stack",
     "data engineer", "data scientist", "data analyst", "machine learning", "AI engineer",
@@ -96,7 +97,7 @@ LI_GEO = "102772228"  # Shanghai, China
 
 def linkedin_list(max_pages=6):
     seen = {}
-    for kw in LI_KEYWORDS:
+    for kw in LI_SV + LI_KEYWORDS:
         n_kw = 0
         for page in range(max_pages):
             url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
@@ -132,6 +133,7 @@ def linkedin_list(max_pages=6):
                     "posted": dt.get("datetime") if dt else "",
                     "source": "LinkedIn",
                     "_detail": ("linkedin", jid),
+                    "_sv_hint": kw in LI_SV,
                 }
                 found += 1
             n_kw += found
@@ -208,6 +210,7 @@ WORKDAY = [
     ("GE HealthCare", "gehc.wd5", "gehc", "GEHC_ExternalSite"),
     ("Johnson & Johnson", "jj.wd5", "jj", "JJ"),
     ("Unilever", "unilever.wd3", "unilever", "Unilever_Experienced_Professionals"),
+    ("Sandvik", "sandvik.wd3", "sandvik", "sandvik-jobs"),
 ]
 
 
@@ -683,3 +686,10 @@ try:
     DETAIL_FUNCS.update(EXTRA_DETAIL)
 except ImportError as e:
     log("sources_extra saknas:", e)
+
+try:
+    from sources_extra_sv import swedcham_list, swedcham_detail
+    LIST_FUNCS[-1:-1] = [("Swedcham", swedcham_list)]
+    DETAIL_FUNCS["swedcham"] = swedcham_detail
+except ImportError as e:
+    log("sources_extra_sv saknas:", e)

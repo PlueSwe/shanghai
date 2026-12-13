@@ -320,6 +320,12 @@ def ldjson_detail(url):
     return {"description": html_to_text(str(main))[:6000]}
 
 
+def swedish_cos_list():
+    """Svenska bolag (sources_swedish). Importeras lazy för att undvika cirkulär import via sources.py."""
+    import sources_swedish
+    return sources_swedish.swedish_cos_list()
+
+
 EXTRA_LIST = [
     ("eFinancialCareers", efc_list),
     ("AMD", amd_list),
@@ -328,5 +334,6 @@ EXTRA_LIST = [
     ("MichaelPage", michaelpage_list),
     ("Apple", apple_list),
     ("Arm", arm_list),
+    ("SvenskaBolag", swedish_cos_list),
 ]
 EXTRA_DETAIL = {"michaelpage": michaelpage_detail, "ldjson": ldjson_detail, "apple": apple_detail}
