@@ -22,7 +22,7 @@ IT_TITLE = re.compile(r"""(?ix)
  \bsap\b|\berp\b|\bcrm\b|salesforce|servicenow|oracle|dynamics|workday\s+(analyst|consultant)|
  embedded|firmware|\bbsp\b|kernel|driver|linux|rtos|gpu|cuda|compiler|hpc|high\s+performance|
  fpga|asic|verification\s+engineer|silicon|soc\s+design|
- game\s+(developer|programmer|engineer|designer)|gameplay|unity|unreal|graphics|rendering|
+ game\s+(developer|programmer|engineer)|gameplay|unity|unreal|graphics\s+(engineer|programmer|developer)|rendering|
  blockchain|smart\s+contract|web3|quant(itative)?\s+(developer|engineer|researcher)|quant\s+dev|low\s+latency|trading\s+systems|
  technical\s+program|engineering\s+manager|technical\s+product|product\s+manager|scrum|agile\s+coach|tech\s+lead|\bcto\b|\bcio\b|
  robotics\s+software|autonomous|perception|\bslam\b|\bux\b|\bui\b\s+(designer|engineer)|digital\s+(product|solution|transformation)|
@@ -39,7 +39,7 @@ NOT_IT = re.compile(r"""(?ix)
  mechanical\s+engineer|civil\s+engineer|process\s+engineer|manufacturing\s+engineer|quality\s+engineer(?!.*software)|
  chemist|biolog|lab\s+technician|warehouse\s+(associate|worker)|driver\b(?!.*(software|kernel|device))|
  logistics|supply\s+chain(?!.*(system|software|data))|regulatory\s+affairs|medical\s+representative|
- english\s+teacher|esl|kindergarten|interior\s+design|architectural\s+design|fashion
+ english\s+teacher|esl|kindergarten|interior\s+design|architectural\s+design|fashion|apparel|footwear|graphic\s+designer
 """)
 
 
@@ -83,7 +83,7 @@ def role_of(title):
     for name, rx in ROLES_C:
         if rx.search(t):
             return name
-    return "Utveckling (övrigt)" if re.search(r"(?i)software|develop|engineer|programmer|开发|工程师", t) else "Övrig IT"
+    return "Utveckling" if re.search(r"(?i)software|develop|engineer|programmer|开发|工程师", t) else "Övrig IT"
 
 
 # ------------------------------------------------------------------ Senioritet

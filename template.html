@@ -49,27 +49,32 @@ select.sel{padding:10px;border:2px solid var(--ink);background:var(--bg);border-
 .active button{border:0;background:var(--soft);padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
 .active button::after{content:" ×";color:var(--red);font-weight:800}
 ol{list-style:none;margin:0;padding:0}
-li.job{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+li.job{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:start}
 li.job.hid{opacity:.45}
-.t{font-weight:700;font-size:17px;line-height:1.3;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.t{font-weight:700;font-size:16px;line-height:1.35;background:none;border:0;padding:0;text-align:left;cursor:pointer;display:block;width:100%}
 .t:hover{text-decoration:underline}
-.meta{color:var(--grey);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.meta{color:var(--grey);font-size:14px;line-height:1.45;margin-top:1px;display:flex;align-items:baseline;white-space:nowrap}
+.meta>*{flex:none}
+.meta .co{flex:0 0 auto;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.meta .ro{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.meta .dot{margin:0 6px;opacity:.6}
+.meta .b{margin-left:6px;vertical-align:1px}
 .meta .co{color:var(--ink);font-weight:600}
-.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.b{font-size:12px;font-weight:700;padding:3px 7px;border:1.5px solid var(--ink);white-space:nowrap}
+.b{font-size:11px;font-weight:700;padding:1px 5px;border:1.5px solid var(--ink);white-space:nowrap;line-height:1.4;display:inline-block}
 .b.req{background:var(--ink);color:var(--bg)}
 .b.cnreq{background:var(--red);border-color:var(--red);color:#fff}
 .b.weak{border-style:dashed;color:var(--grey);border-color:var(--grey)}
 .b.new{border-color:var(--red);color:var(--red)}
 .b.fl{border-color:var(--line);font-weight:500}
-.side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.date{font-variant-numeric:tabular-nums;font-weight:700;font-stretch:112%;white-space:nowrap}
-.acts{display:flex;gap:2px}
-.acts button{border:0;background:none;width:40px;height:40px;cursor:pointer;font-size:18px;color:var(--grey)}
+.acts{display:flex;gap:0;margin-top:-4px}
+.acts button{border:0;background:none;width:34px;height:34px;cursor:pointer;font-size:16px;color:var(--grey);padding:0}
+.acts button:not(.on){opacity:.5}
 .acts button.on{color:var(--red)}
 .det{grid-column:1/-1;background:var(--soft);padding:14px 16px;margin-top:8px;font-size:15px}
 .det h4{margin:10px 0 4px;font-size:13px;color:var(--grey);font-weight:600}
 .det h4:first-child{margin-top:0}
+.det .acts{display:none;margin:0 0 8px -8px}
+.det .acts button{width:auto;padding:0 8px;font-size:14px;opacity:1}
 .ev{border-left:3px solid var(--ink);padding-left:10px;margin:4px 0}
 .ev.cn{border-color:var(--red)}
 .desc{white-space:pre-wrap;max-height:340px;overflow:auto;font-size:14px;line-height:1.55;background:var(--bg);padding:10px;border:1px solid var(--line)}
@@ -83,6 +88,17 @@ footer ul{columns:3 200px;padding-left:18px}
 .filtbtn{display:none}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:none;z-index:5}
 @media(max-width:860px){
+ .bar{position:static;padding:10px 0 6px;gap:6px}
+ .tools{gap:6px;width:100%}
+ .tools button,select.sel{min-height:40px;padding:6px 10px;font-size:14px}
+ #copy{display:none}
+ .active{display:none}
+ li.job>.acts{display:none}
+ li.job{grid-template-columns:minmax(0,1fr)}
+ .det .acts{display:flex}
+ .presets{gap:6px}
+ .presets button{padding:6px 10px;min-height:40px;font-size:14px}
+ .lede{font-size:14px}
  main{grid-template-columns:minmax(0,1fr)}
  aside{display:none;border-bottom:2px solid var(--ink)}
  aside.open{display:block}
@@ -200,26 +216,27 @@ function renderFacets(){
  $('#facets').innerHTML=html.join('');
 }
 
-function fmtDate(r){if(!r.posted)return 'datum saknas';const a=r._a;return a<=0?'idag':a===1?'igår':a<14?a+' dagar sedan':r.posted}
+function fmtDate(r){if(!r.posted)return 'datum okänt';const a=r._a;return a<=0?'idag':a===1?'igår':a<14?a+' d sedan':r.posted.slice(5).replace('-','/')}
 function enBadge(r){const cls=r.en==='required'?'req':r.en==='unknown'||r.en==='merit'?'weak':'';return `<span class="b ${cls}">${EN[r.en]}</span>`}
-function cnBadge(r){const cls=r.cn==='required'?'cnreq':r.cn==='not_required'?'req':r.cn==='merit'?'':'weak';return `<span class="b ${cls}">${CN[r.cn]}</span>`}
+function cnBadge(r,c){if(c&&r.cn!=='required'&&r.cn!=='merit')return '';const cls=r.cn==='required'?'cnreq':r.cn==='not_required'?'req':r.cn==='merit'?'':'weak';return `<span class="b ${cls}">${CN[r.cn]}</span>`}
 
 function row(r){
  const m=marks[r.id]||{};
+ const lang=(r.en==='required'||r.en==='implied')&&r.cn!=='required'?'':`${enBadge(r)}`;
  return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
   <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
-   <div class="meta"><span class="co">${esc(r.company)}</span><span>${esc(r.role)}</span><span>${esc(r.seniority)}</span>${r.mode!=='Ej angivet'?`<span>${esc(r.mode)}</span>`:''}<span>${esc(r.source)}${r.also?` +${r.also.length}`:''}</span></div>
-   <div class="badges">${enBadge(r)}${cnBadge(r)}${r._new?'<span class="b new">Ny</span>':''}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${cnBadge(r,1)}${lang}</div>
   </div>
-  <div class="side"><span class="date">${fmtDate(r)}</span>
-   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div></div>
+  <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div>
   ${openId===r.id?detail(r):''}
  </li>`}
 function detail(r){
+ const m=marks[r.id]||{};
  return `<div class="det">
+  <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}">★ Stjärnmärk</button><button data-mk="applied" class="${m.applied?'on':''}">✓ Sökt</button><button data-mk="hid" class="${m.hid?'on':''}">⨯ Dölj</button></div>
   <h4>Engelska – ${EN[r.en]}</h4><div class="ev">${r.en_ev?esc(r.en_ev):'<i>Ingen mening om engelska hittades.</i>'}</div>
   <h4>Kinesiska – ${CN[r.cn]}</h4><div class="ev cn">${r.cn_ev?esc(r.cn_ev):'<i>Kinesiska/mandarin nämns inte i annonsen.</i>'}</div>
-  <h4>Fakta</h4><div>${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
+  <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${enBadge(r)}${cnBadge(r)}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div><h4>Fakta</h4><div>${esc(r.seniority)} · ${esc(r.mode)} · ${esc(r.source)}${r.also?' (även '+r.also.map(a=>esc(a.source)).join(', ')+')':''} · ${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
   ${r.desc?`<h4>Annonstext</h4><div class="desc">${esc(r.desc)}${r.desc.length>=3500?'\n…':''}</div>`:'<h4>Annonstext</h4><div><i>Ingen text hämtad – öppna originalet.</i></div>'}
   <div class="links"><a class="main" href="${esc(r.url)}" target="_blank" rel="noopener">Öppna annonsen ↗</a>${(r.also||[]).map(a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.source)} ↗</a>`).join('')}</div>
  </div>`}

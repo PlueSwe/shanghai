@@ -26,6 +26,9 @@ TEMPLATE = ROOT / "template.html"
 OUT_HTML = ROOT / "site" / "index.html"
 
 CST = timezone(timedelta(hours=8))
+# Annonser äldre än så räknas som inaktuella. Jobbsajter rensar dåligt -> kort gräns.
+# Arbetsgivarnas egna system visar bara öppna tjänster, men över ett år gamla är oftast "evergreen".
+MAX_AGE_DAYS = {"ChinaJob": 60, "SmartShanghai": 60, "LinkedIn": 60, "default": 365}
 
 
 def load(p, default):
@@ -136,6 +139,11 @@ def build_records(jobs, cache, first_seen, today):
         desc = d.get("description") or j.get("description") or ""
         lang = C.language_profile(title, desc)
         posted = parse_posted(d.get("posted_date") or j.get("posted"), today)
+        limit = MAX_AGE_DAYS.get(j.get("_src"), MAX_AGE_DAYS["default"])
+        if posted and (today - datetime.fromisoformat(posted).date()).days > limit:
+            continue  # för gammal för att vara aktuell
+        if (extra.get("login_required") or "") and not desc.strip() and not posted:
+            continue
         fs = first_seen.setdefault(j["id"], today.isoformat())
         rec = {
             "id": j["id"],
