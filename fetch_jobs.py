@@ -116,6 +116,16 @@ def collect(args, prev_raw):
             S.log(f"[{name}] behåller {len(got)} från förra körningen")
         for j in got:
             j["_src"] = name
+            j.pop("_kept", None)
+        # Företag som inte svarade: behåll deras jobb från förra körningen (högst ~3 dygn)
+        failed = {c for (src, c) in S.FAILED if src == name}
+        if failed:
+            have = {j["id"] for j in got}
+            kept = [dict(j, _kept=j.get("_kept", 0) + 1) for j in prev_raw
+                    if j.get("_src") == name and j.get("company") in failed and j["id"] not in have
+                    and j.get("_kept", 0) < 6]
+            S.log(f"[{name}] {len(failed)} företag svarade inte – behåller {len(kept)} jobb från förra körningen")
+            got += kept
         sources_ok[name] = len(got)
         jobs += got
     return jobs, sources_ok

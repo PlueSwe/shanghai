@@ -25,6 +25,7 @@ def log(*a):
     print(*a, flush=True)
 
 
+FAILED = set()  # (källa, företag) som inte svarade denna körning -> behåll förra körningens jobb
 BLOCKED = {}  # host -> antal 429 i rad; spärrade värdar hoppas över resten av körningen
 
 
@@ -32,7 +33,8 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
     """HTTP med artig paus och backoff vid 429/5xx. Värdar som spärrar oss upprepat hoppas över."""
     kw.setdefault("timeout", 30)
     host = url.split("/")[2]
-    if BLOCKED.get(host, 0) >= 3:
+    limit = 8 if "myworkdayjobs" in host else 3
+    if BLOCKED.get(host, 0) >= limit:
         return None
     for i in range(retries):
         try:
@@ -44,10 +46,10 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
         if r.status_code == 429 or r.status_code >= 500:
             if r.status_code == 429:
                 BLOCKED[host] = BLOCKED.get(host, 0) + 1
-                if BLOCKED[host] >= 3:
+                if BLOCKED[host] >= limit:
                     log(f"   {host} spärrar (429) – hoppar över resten av körningen")
                     return None
-            wait = 12 * (i + 1) + random.random() * 4
+            wait = (40 if "myworkdayjobs" in host else 12) * (i + 1) + random.random() * 4
             log(f"   {r.status_code} på {url[:80]} – väntar {wait:.0f}s")
             time.sleep(wait)
             continue
@@ -218,8 +220,9 @@ def workday_list():
         while offset < 600:
             r = get(base + "/jobs", method="POST",
                     json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": "Shanghai"},
-                    base_sleep=0.4)
+                    base_sleep=1.2, retries=4)
             if not r or r.status_code != 200:
+                FAILED.add(("Workday", name))
                 if offset == 0:
                     log(f"  Workday {name}: misslyckades ({r.status_code if r else 'inget svar'})")
                 break
@@ -278,7 +281,7 @@ def workday_swedish_list():
 
 
 def workday_detail(url):
-    r = get(url, base_sleep=0.4)
+    r = get(url, base_sleep=1.0, retries=4)
     if not r or r.status_code != 200:
         return None
     j = r.json().get("jobPostingInfo", {})
