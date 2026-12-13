@@ -8,6 +8,12 @@ SmartRecruiters), Amazon, Microsoft, SmartShanghai, ChinaJob och LinkedIn. Varje
 
 Den mening i annonsen som avgjorde visas på sidan. Sidan publiceras på https://jobb.shade.se.
 
+## Automatisk uppdatering
+
+GitHub Actions (`.github/workflows/update.yml`) kör kl 07:00 och 15:00 svensk tid (vintertid; 08/16 sommartid):
+hämtar jobb, committar `data/` och `site/` och laddar upp `site/` till Oderland via SSH.
+Kräver hemligheten `ODERLAND_SSH_KEY` (privat SSH-nyckel med åtkomst till kontot). Kör manuellt under fliken Actions → Uppdatera jobb → Run workflow.
+
 ## Köra
 
 ```
