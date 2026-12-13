@@ -315,7 +315,12 @@ function start(d){
  store.set('lastVisit',D.today);
 }
 if(EMBED)start(EMBED);
-else fetch('jobs.json').then(r=>r.json()).then(start).catch(()=>{$('#upd').textContent='Kunde inte läsa jobs.json'});
+else{
+ const load=(n)=>fetch('jobs.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+  .catch(e=>{if(n<3)return new Promise(ok=>setTimeout(ok,1500*(n+1))).then(()=>load(n+1));throw e});
+ load(0).then(d=>{try{start(d)}catch(e){console.error(e);try{localStorage.removeItem('shjobs.filters');localStorage.removeItem('shjobs.open')}catch(_){}location.reload()}})
+  .catch(()=>{$('#upd').textContent='Kunde inte hämta jobblistan just nu – ladda om sidan om en stund.'});
+}
 }
 </script>
 </body>

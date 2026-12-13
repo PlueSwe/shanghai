@@ -21,5 +21,6 @@ if [ "$CONFIRM" != "--yes" ]; then
   echo "Torrkörning. Kör igen med --yes för att publicera till $HOST:~/$TARGET_DIR"
   exit 0
 fi
-git archive --format=tar "$REF:site" | "${SSH[@]}" "mkdir -p ~/$TARGET_DIR && tar -C ~/$TARGET_DIR -xf - && ls -la ~/$TARGET_DIR"
+# Packa upp i en temporär mapp och flytta in filerna atomärt (mv), så att besökare aldrig får en halvskriven fil.
+git archive --format=tar "$REF:site" | "${SSH[@]}" "set -e; T=~/.deploy-jobb-\$\$; mkdir -p \$T ~/$TARGET_DIR; tar -C \$T -xf -; for f in \$T/*; do mv -f \$f ~/$TARGET_DIR/; done; rmdir \$T; ls -la ~/$TARGET_DIR"
 echo "Publicerat $REF till https://jobb.shade.se"
