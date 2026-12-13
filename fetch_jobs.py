@@ -72,7 +72,7 @@ def parse_posted(s, today):
 
 
 # Källor som är jobbsajter/aggregatorer (övriga är arbetsgivarnas egna jobbsystem)
-BOARDS = {"ChinaJob", "SmartShanghai", "LinkedIn", "eFinancialCareers", "Michael Page", "Expat.com",
+BOARDS = {"ChinaJob", "SmartShanghai", "LinkedIn", "eFinancialCareers", "MichaelPage", "Michael Page", "Expat.com",
           "Randstad", "JobSiteChina", "HiredChina", "eChinacities", "LaowaiCareer", "Hays", "Robert Walters"}
 
 

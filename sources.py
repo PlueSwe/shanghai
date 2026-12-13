@@ -638,3 +638,11 @@ LIST_FUNCS = [
     ("ChinaJob", chinajob_list),
     ("LinkedIn", linkedin_list),
 ]
+
+
+try:
+    from sources_extra import EXTRA_LIST, EXTRA_DETAIL
+    LIST_FUNCS[-1:-1] = EXTRA_LIST  # före LinkedIn
+    DETAIL_FUNCS.update(EXTRA_DETAIL)
+except ImportError as e:
+    log("sources_extra saknas:", e)
