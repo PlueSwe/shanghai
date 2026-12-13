@@ -223,6 +223,8 @@ function match(r,skip,f0){
  if(age!=='all'&&r._a>+age)return false;
  if(onlySal&&!r.salary)return false;
  if(onlyDesc&&!r.has_desc)return false;
+ // Engelska okänt döljs som standard – visas bara om man väljer det i EN-filtret
+ if(skip!=='en'&&mode==='it'&&r.en==='unknown'&&!(Fx.en||[]).includes('unknown'))return false;
  for(const f of FACETS){if(f.k===skip)continue;const sel=Fx[f.k];if(!sel||!sel.length)continue;
   const v=r[f.k];if(Array.isArray(v)){if(!sel.every(s=>v.includes(s)))return false}else if(!sel.includes(v))return false}
  for(const {t,neg} of QT){if(r._s.includes(t)===neg)return false}
@@ -306,7 +308,7 @@ function renderActive(){
 }
 function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort())}
 function renderTabs(){
- const nIt=J.filter(r=>r.it!==false).length,nSv=J.filter(r=>r.sv).length;
+ const nIt=J.filter(r=>r.it!==false&&r.en!=='unknown').length,nSv=J.filter(r=>r.sv).length;
  $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b></button>`;
  $('#total').textContent=mode==='sv'?nSv:nIt;$('#tot2').textContent=mode==='sv'?nSv:nIt;
  $('#presets').hidden=mode==='sv';
