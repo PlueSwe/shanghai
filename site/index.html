@@ -22,11 +22,13 @@ h1 span{color:var(--red)}
 .big{text-align:right;font-stretch:112%;font-weight:800;line-height:.9}
 .big b{display:block;font-size:clamp(48px,8vw,96px);color:var(--red)}
 .big small{font-weight:500;font-stretch:100%;font-size:13px;color:var(--grey)}
-.presets{max-width:1320px;margin:0 auto;padding:0 20px 14px;display:flex;flex-wrap:wrap;gap:8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
 .presets button{border:2px solid var(--ink);background:none;border-radius:0;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
 .presets button.on{background:var(--ink);color:var(--bg)}
 .presets[hidden]{display:none}
-.tabs{max-width:1320px;margin:0 auto;padding:0 20px 12px;display:flex;gap:0;flex-wrap:wrap}
+.topbar{max-width:1320px;margin:0 auto;padding:0 20px 12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.topbar .presets{max-width:none;margin:0;padding:0}
+.tabs{display:flex;gap:0}
 .tabs button{border:2px solid var(--ink);background:none;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;font-size:16px;display:flex;align-items:baseline;gap:8px}
 .tabs button+button{border-left:0}
 .tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -125,8 +127,13 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
  aside{display:none;border-bottom:2px solid var(--ink)}
  aside.open{display:block}
  .filtbtn{display:inline-flex;align-items:center}
- header{grid-template-columns:minmax(0,1fr)}
- .big{text-align:left}
+ header{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px 10px;align-items:center}
+ h1{font-size:30px}
+ .big b{font-size:40px}
+ .big small{font-size:11px;display:block;max-width:150px}
+ .topbar{padding:0 16px 10px;gap:6px}
+ .tabs button{padding:8px 12px;font-size:15px;min-height:40px}
+ main{padding:0 16px 40px}
 }
 </style>
 </head>
@@ -135,8 +142,7 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
  <h1>Jobb i Shanghai</h1>
  <div class="big"><b id="total">–</b><small id="upd">laddar annonser…</small></div>
 </header>
-<nav class="tabs" id="tabs"></nav>
-<div class="presets" id="presets"></div>
+<div class="topbar"><nav class="tabs" id="tabs"></nav><div class="presets" id="presets"></div></div>
 <main>
  <aside id="aside">
   <div style="padding:6px 0 10px">
@@ -196,8 +202,6 @@ const FACETS=[
 const PRESETS=[
  {id:'easy',t:'Engelska räcker',f:{en:['required','implied'],cn:['not_required','unknown','merit']}},
  {id:'strict',t:'Engelska krävs, kinesiska nämns inte',f:{en:['required'],cn:['not_required','unknown']}},
- {id:'nocn',t:'Uttryckligen ingen kinesiska',f:{cn:['not_required']}},
- {id:'all',t:'Alla IT-jobb',f:{}},
 ];
 let sortRev=false,mode=store.get('mode','it'),FS=store.get('fs',{}),D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
 const lastVisit=store.get('lastVisit',null);
@@ -301,7 +305,7 @@ function renderActive(){
 function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort())}
 function renderTabs(){
  const nIt=J.filter(r=>r.it!==false).length,nSv=J.filter(r=>r.sv).length;
- $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b><small>alla yrken</small></button>`;
+ $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b></button>`;
  $('#total').textContent=mode==='sv'?nSv:nIt;$('#tot2').textContent=mode==='sv'?nSv:nIt;
  $('#presets').hidden=mode==='sv';
 }
@@ -325,7 +329,7 @@ function bind(){
  $('#more').addEventListener('click',()=>{limit+=60;apply(true)});
  $('#reset').addEventListener('click',()=>{F={};Q='';age='all';onlySal=onlyDesc=false;view='all';$('#q').value='';apply()});
  $('#ftoggle').addEventListener('click',()=>$('#aside').classList.toggle('open'));
- $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
+ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode!==mode)setMode(b.dataset.mode);else{F={};apply()}});
  $('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS.find(x=>x.id===b.dataset.p);F=JSON.parse(JSON.stringify(p.f));apply()});
  $('#active').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const k=b.dataset.rm;if(k==='q'){Q='';$('#q').value=''}else if(k==='age')age='all';else F[k]=F[k].filter(v=>v!==b.dataset.v);apply()});
  $('#list').addEventListener('click',e=>{
