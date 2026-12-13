@@ -76,6 +76,12 @@ BOARDS = {"ChinaJob", "SmartShanghai", "LinkedIn", "eFinancialCareers", "Michael
           "Randstad", "JobSiteChina", "HiredChina", "eChinacities", "LaowaiCareer", "Hays", "Robert Walters"}
 
 
+# Svenska bolag: deras annonser hämtas i sin helhet (inte bara IT) för att hitta krav på svenska.
+SWEDISH_COS = re.compile(r"(?i)scania|volvo|ericsson|ikea|ingka|h&m|atlas\s*copco|epiroc|skf|electrolux|sandvik|"
+                         r"husqvarna|tetra\s*pak|alfa\s*laval|assa\s*abloy|autoliv|hexagon|elekta|abb\b|saab|"
+                         r"essity|getinge|astrazeneca|spotify|klarna|northvolt|polestar|nio\b|sinoqualis|business\s+sweden")
+
+
 def source_label(j, company):
     """Visningsnamn för källan, t.ex. 'Riot Games (Greenhouse)'."""
     src = j.get("source", j.get("_src", ""))
@@ -118,7 +124,8 @@ def collect(args, prev_raw):
 def enrich(jobs, cache, max_details):
     todo = [j for j in jobs if j.get("_detail") and j["id"] not in cache]
     # lägg titlar som ser IT-ish ut först, och hoppa över uppenbart icke-IT (sparar anrop)
-    todo = [j for j in todo if not j.get("title") or C.is_it(j["title"])]
+    todo = [j for j in todo if not j.get("title") or C.is_it(j["title"]) or j.get("_sv_hint")
+            or SWEDISH_COS.search(j.get("company") or "")]
     S.log(f"Detaljer att hämta: {len(todo)} (cache: {len(cache)})")
     for i, j in enumerate(todo[:max_details]):
         kind, arg = j["_detail"]
@@ -147,9 +154,11 @@ def build_records(jobs, cache, first_seen, today):
         if not S.is_shanghai(loc) and not S.is_shanghai(j.get("location", "")):
             continue
         extra = {**(j.get("extra") or {}), **(d.get("extra") or {})}
-        if not C.is_it(title, extra.get("function", "")):
-            continue
         desc = d.get("description") or j.get("description") or ""
+        it = C.is_it(title, extra.get("function", ""))
+        sv, sv_ev = C.swedish_profile(desc)
+        if not it and not sv:
+            continue
         lang = C.language_profile(title, desc)
         posted = parse_posted(d.get("posted_date") or j.get("posted"), today)
         limit = MAX_AGE_DAYS.get(j.get("_src"), MAX_AGE_DAYS["default"])
@@ -168,7 +177,10 @@ def build_records(jobs, cache, first_seen, today):
             "srckind": "board" if j.get("_src") in BOARDS else "employer",
             "posted": posted,
             "first_seen": fs,
-            "role": C.role_of(title),
+            "role": C.role_of(title) if it else "Ej IT",
+            "it": it,
+            "sv": sv,
+            "sv_ev": sv_ev,
             "seniority": C.seniority_of(title, extra.get("seniority", "")),
             "emp": C.employment_type(title, desc, extra.get("employment_type", "")),
             "mode": C.work_mode(desc, extra.get("workplace", "")),

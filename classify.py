@@ -267,3 +267,24 @@ RECRUITERS = re.compile(r"(?i)randstad|michael\s+page|robert\s+walters|hays|adec
 
 def is_recruiter(company):
     return bool(RECRUITERS.search(company or ""))
+
+
+# ------------------------------------------------------------------ Svenska
+SV_WORD = re.compile(r"(?i)\bswedish\b|svenska|瑞典语|瑞典文|scandinavian\s+language|nordic\s+language")
+SV_LANG = re.compile(r"(?i)language|speak|spoken|written|writing|fluen|proficien|native|bilingual|verbal|communicat|"
+                     r"command\s+of|skills?\b|level|mother\s+tongue|svenska|语|knowledge\s+of")
+
+
+def swedish_profile(text):
+    """Krävs eller meriteras svenska? Returnerar (nivå, bevis) där nivå är required/merit/''."""
+    best, ev = "", ""
+    for s in sentences(text or ""):
+        s = s[:600]
+        if not SV_WORD.search(s):
+            continue
+        if not (SV_LANG.search(s) or re.search(r"(?i)svenska|瑞典语|瑞典文|language", s)):
+            continue  # t.ex. "Swedish company", "Swedish market"
+        lvl = "merit" if PLUS.search(s) and not HARD.search(s) else "required"
+        if not best or (lvl == "required" and best == "merit"):
+            best, ev = lvl, _snip(s)
+    return best, ev

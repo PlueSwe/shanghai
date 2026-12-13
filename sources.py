@@ -253,6 +253,30 @@ def workday_list():
     return out
 
 
+def workday_swedish_list():
+    """Sök 'Swedish' i alla Workday-arbetsgivare och behåll Shanghai-annonser (alla yrken)."""
+    out = []
+    for name, host, tenant, site in WORKDAY:
+        base = f"https://{host}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
+        for q in ("Swedish", "Svenska"):
+            r = get(base + "/jobs", method="POST", retries=1,
+                    json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q}, base_sleep=0.3)
+            if not r or r.status_code != 200:
+                break
+            for p in r.json().get("jobPostings") or []:
+                loc, path = p.get("locationsText", ""), p.get("externalPath", "")
+                if not is_shanghai(loc + " " + path) and "location" not in loc.lower():
+                    continue
+                out.append({
+                    "id": f"wd-{tenant}-{path.rsplit('_', 1)[-1]}", "title": p.get("title", ""), "company": name,
+                    "location": loc, "url": f"https://{host}.myworkdayjobs.com/{site}{path}",
+                    "posted": p.get("postedOn", ""), "source": f"{name} (Workday)",
+                    "_detail": ("workday", base + path), "_sv_hint": True,
+                })
+    log(f"  Workday 'Swedish': {len(out)}")
+    return out
+
+
 def workday_detail(url):
     r = get(url, base_sleep=0.4)
     if not r or r.status_code != 200:
@@ -549,7 +573,8 @@ def _ld_salary(ld):
 
 # ---------------------------------------------------------------- ChinaJob
 CJ_TERMS = ["software", "developer", "engineer", "IT", "data", "AI", "algorithm", "programmer", "web",
-            "devops", "network", "system", "cloud", "test", "security", "machine learning", "product manager"]
+            "devops", "network", "system", "cloud", "test", "security", "machine learning", "product manager",
+            "Swedish", "Scandinavian", "Nordic"]
 
 
 def chinajob_list():
@@ -584,6 +609,7 @@ def chinajob_list():
                     "url": f"https://www.chinajob.com/job/job-detail.php?jobid={m.group(1)}",
                     "posted": dm.group(1) if dm else "", "source": "ChinaJob",
                     "_detail": ("chinajob", f"https://www.chinajob.com/job/job-detail.php?jobid={m.group(1)}"),
+                    "_sv_hint": term in ("Swedish", "Scandinavian", "Nordic"),
                     "extra": {"employment_type": info.get_text(" ", strip=True)[:60] if info else ""},
                 }
                 new += 1
@@ -634,6 +660,7 @@ LIST_FUNCS = [
     ("Ashby", ashby_list),
     ("SmartRecruiters", smartrecruiters_list),
     ("Workday", workday_list),
+    ("WorkdaySvenska", workday_swedish_list),
     ("SmartShanghai", smartshanghai_list),
     ("ChinaJob", chinajob_list),
     ("LinkedIn", linkedin_list),

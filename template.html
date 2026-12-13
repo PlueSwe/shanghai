@@ -25,6 +25,14 @@ h1 span{color:var(--red)}
 .presets{max-width:1320px;margin:0 auto;padding:0 20px 14px;display:flex;flex-wrap:wrap;gap:8px}
 .presets button{border:2px solid var(--ink);background:none;border-radius:0;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
 .presets button.on{background:var(--ink);color:var(--bg)}
+.presets[hidden]{display:none}
+.tabs{max-width:1320px;margin:0 auto;padding:0 20px 12px;display:flex;gap:0;flex-wrap:wrap}
+.tabs button{border:2px solid var(--ink);background:none;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;font-size:16px;display:flex;align-items:baseline;gap:8px}
+.tabs button+button{border-left:0}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.tabs button small{font-weight:500;font-size:12px;opacity:.8}
+.b.sv{background:#006aa7;border-color:#006aa7;color:#fecc02}
+.ev.sv{border-color:#006aa7}
 main{max-width:1320px;margin:0 auto;padding:0 20px 60px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;border-top:2px solid var(--ink)}
 aside{padding-top:16px}
 aside details{border-bottom:1px solid var(--line);padding:10px 0}
@@ -121,10 +129,11 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
 </head>
 <body>
 <header>
- <h1>IT-jobb i Shanghai<br><span>där engelska räcker</span></h1>
+ <h1>Jobb i Shanghai<br><span id="h1sub">där engelska räcker</span></h1>
  <div class="big"><b id="total">–</b><small id="upd">laddar annonser…</small></div>
  <p class="lede">Annonser från arbetsgivarsidor, jobbsajter och LinkedIn. Varje annons läses automatiskt: krävs engelska, och krävs kinesiska? Klicka på en tjänst för att se meningen i annonsen som avgjorde. Klassningen kan ha fel – läs alltid originalannonsen.</p>
 </header>
+<nav class="tabs" id="tabs"></nav>
 <div class="presets" id="presets"></div>
 <main>
  <aside id="aside">
@@ -187,7 +196,7 @@ const PRESETS=[
  {id:'nocn',t:'Uttryckligen ingen kinesiska',f:{cn:['not_required']}},
  {id:'all',t:'Alla IT-jobb',f:{}},
 ];
-let D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
+let mode=store.get('mode','it'),FS=store.get('fs',{}),D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
 const lastVisit=store.get('lastVisit',null);
 
 function age2days(r){const d=r.posted||r.first_seen;if(!d)return 9999;return Math.round((new Date(D.today+'T00:00')-new Date(d+'T00:00'))/864e5)}
@@ -197,6 +206,7 @@ function parseQ(q){const terms=[];q.toLowerCase().replace(/"([^"]+)"|(\S+)/g,(m,
 let QT=[];
 function match(r,skip,f0){
  const Fx=f0||F;const m=marks[r.id]||{};
+ if(mode==='sv'?!r.sv:r.it===false)return false;
  if(view==='fav'&&!m.fav)return false;
  if(view==='applied'&&!m.applied)return false;
  if(view==='hidden'?!m.hid:m.hid)return false;
@@ -240,7 +250,7 @@ function row(r){
  const m=marks[r.id]||{};
  return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
   <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
-   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}</div>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${r.sv?`<span class="b sv">${r.sv==='required'?'Svenska krävs':'Svenska merit'}</span>`:''}</div>
   </div>
   <div class="lc">${dot('en',r.en)}</div><div class="lc">${dot('cn',r.cn)}</div>
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div>
@@ -251,6 +261,7 @@ function detail(r){
  return `<div class="det">
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}">★ Stjärnmärk</button><button data-mk="applied" class="${m.applied?'on':''}">✓ Sökt</button><button data-mk="hid" class="${m.hid?'on':''}">⨯ Dölj</button></div>
   <h4>Engelska – ${EN[r.en]}</h4><div class="ev">${r.en_ev?esc(r.en_ev):'<i>Ingen mening om engelska hittades.</i>'}</div>
+  ${r.sv?`<h4>Svenska – ${r.sv==='required'?'krävs':'merit'}</h4><div class="ev sv">${esc(r.sv_ev)}</div>`:''}
   <h4>Kinesiska – ${CN[r.cn]}</h4><div class="ev cn">${r.cn_ev?esc(r.cn_ev):'<i>Kinesiska/mandarin nämns inte i annonsen.</i>'}</div>
   <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${enBadge(r)}${cnBadge(r)}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div><h4>Fakta</h4><div>${esc(r.seniority)} · ${esc(r.mode)} · ${esc(r.source)}${r.also?' (även '+r.also.map(a=>esc(a.source)).join(', ')+')':''} · ${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
   ${r.desc?`<h4>Annonstext</h4><div class="desc">${esc(r.desc)}${r.desc.length>=3500?'\n…':''}</div>`:'<h4>Annonstext</h4><div><i>Ingen text hämtad – öppna originalet.</i></div>'}
@@ -266,10 +277,10 @@ function apply(keepLimit){
  const s=$('#sort').value,key=r=>r.posted||r.first_seen;
  res.sort(s==='company'?(a,b)=>a.company.localeCompare(b.company)||a.title.localeCompare(b.title):s==='title'?(a,b)=>a.title.localeCompare(b.title):s==='seen'?(a,b)=>b.first_seen.localeCompare(a.first_seen)||key(b).localeCompare(key(a)):s==='en'?(a,b)=>(enRank[b.en]+cnRank[b.cn])-(enRank[a.en]+cnRank[a.cn])||key(b).localeCompare(key(a)):(a,b)=>key(b).localeCompare(key(a)));
  $('#shown').textContent=res.length;
- $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>';
+ $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):(mode==='sv'&&!J.some(r=>r.sv)?'<li class="empty">Just nu finns ingen annons i Shanghai som efterfrågar svenska. Listan kontrolleras två gånger om dagen – annonser dyker upp här när de finns.</li>':'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>');
  $('#more').hidden=res.length<=limit;$('#more').textContent=`Visa fler (${res.length-limit} kvar)`;
- renderFacets();renderActive();renderPresets();
- store.set('filters',{F,Q,age,onlySal,onlyDesc,sort:s,view});
+ renderFacets();renderActive();renderPresets();renderTabs();
+ FS[mode]=F;store.set('fs',FS);store.set('filters',{F,Q,age,onlySal,onlyDesc,sort:s,view});
 }
 function renderActive(){
  const a=[];for(const f of FACETS)(F[f.k]||[]).forEach(v=>a.push(`<button data-rm="${f.k}" data-v="${esc(v)}">${esc(f.lab?f.lab(v):v)}</button>`));
@@ -278,6 +289,14 @@ function renderActive(){
  $('#active').innerHTML=a.join('');
 }
 function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort())}
+function renderTabs(){
+ const nIt=J.filter(r=>r.it!==false).length,nSv=J.filter(r=>r.sv).length;
+ $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b><small>alla yrken</small></button>`;
+ $('#h1sub').textContent=mode==='sv'?'där svenska efterfrågas':'där engelska räcker';
+ $('#total').textContent=mode==='sv'?nSv:nIt;$('#tot2').textContent=mode==='sv'?nSv:nIt;
+ $('#presets').hidden=mode==='sv';
+}
+function setMode(m){FS[mode]=F;mode=m;F=FS[m]||(m==='it'?JSON.parse(JSON.stringify(PRESETS[0].f)):{});store.set('mode',mode);store.set('fs',FS);openId=null;apply()}
 function renderPresets(){
  $('#presets').innerHTML=PRESETS.map(p=>{const on=FACETS.every(f=>same(F[f.k],p.f[f.k]));const n=J.filter(r=>match(r,null,p.f)).length;return `<button class="${on?'on':''}" data-p="${p.id}">${p.t} · ${n}</button>`}).join('');
 }
@@ -296,6 +315,7 @@ function bind(){
  $('#more').addEventListener('click',()=>{limit+=60;apply(true)});
  $('#reset').addEventListener('click',()=>{F={};Q='';age='all';onlySal=onlyDesc=false;view='all';$('#q').value='';apply()});
  $('#ftoggle').addEventListener('click',()=>$('#aside').classList.toggle('open'));
+ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
  $('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS.find(x=>x.id===b.dataset.p);F=JSON.parse(JSON.stringify(p.f));apply()});
  $('#active').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const k=b.dataset.rm;if(k==='q'){Q='';$('#q').value=''}else if(k==='age')age='all';else F[k]=F[k].filter(v=>v!==b.dataset.v);apply()});
  $('#list').addEventListener('click',e=>{
@@ -311,6 +331,7 @@ function start(d){
  const s=store.get('filters',null);
  if(s){F=s.F||{};Q=s.Q||'';age=s.age||'all';onlySal=!!s.onlySal;onlyDesc=!!s.onlyDesc;view=s.view||'all';$('#sort').value=s.sort||'date';$('#q').value=Q}
  else F=JSON.parse(JSON.stringify(PRESETS[0].f));
+ if(FS[mode])F=FS[mode];else if(mode==='sv')F={};
  $('#total').textContent=D.count;$('#tot2').textContent=D.count;
  $('#upd').textContent=`IT-annonser · uppdaterad ${D.updated} (Shanghaitid)`;
  const cnt={},kind={};D.jobs.forEach(r=>{[{source:r.source},...(r.also||[])].forEach(x=>{cnt[x.source]=(cnt[x.source]||0)+1});kind[r.source]=r.srckind});
