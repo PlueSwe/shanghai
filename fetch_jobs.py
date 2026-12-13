@@ -29,7 +29,7 @@ CST = timezone(timedelta(hours=8))
 DETAIL_BUDGET_S = 35 * 60  # max tid för annonstexter per körning; resten tas nästa gång
 # Annonser äldre än så räknas som inaktuella. Jobbsajter rensar dåligt -> kort gräns.
 # Arbetsgivarnas egna system visar bara öppna tjänster, men över ett år gamla är oftast "evergreen".
-MAX_AGE_DAYS = {"ChinaJob": 60, "SmartShanghai": 60, "LinkedIn": 60, "default": 365}
+MAX_AGE_DAYS = {"default": 60}  # äldre annonser än 60 dagar visas inte, oavsett källa
 
 
 def load(p, default):
