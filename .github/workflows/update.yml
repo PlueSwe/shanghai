@@ -58,8 +58,16 @@ jobs:
             echo "Inga ändringar."
           else
             git commit -m "Uppdatera jobb $(TZ=Europe/Stockholm date '+%Y-%m-%d %H:%M')"
-            git push
           fi
+          # Ta in ändringar som pushats under körningen (t.ex. ny design) innan push.
+          # Vid krock i genererade filer vinner körningens färska data; sidmallen byggs om.
+          git pull --rebase -X theirs origin main
+          cp template.html site/index.html
+          if ! git diff --quiet -- site/index.html; then
+            git add site/index.html
+            git commit -m "Bygg om sidan från mallen"
+          fi
+          git push origin HEAD:main
 
       - name: Publicera på jobb.shade.se
         env:
