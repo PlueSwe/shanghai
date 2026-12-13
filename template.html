@@ -49,7 +49,14 @@ select.sel{padding:10px;border:2px solid var(--ink);background:var(--bg);border-
 .active button{border:0;background:var(--soft);padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
 .active button::after{content:" ×";color:var(--red);font-weight:800}
 ol{list-style:none;margin:0;padding:0}
-li.job{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:start}
+li.job,.lhead{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) 34px 34px 102px;gap:0 6px;align-items:start}
+.lhead{padding:6px 0;font-size:12px;font-weight:700;color:var(--grey);border-bottom:2px solid var(--ink)}
+.lhead span{text-align:center}
+.lc{display:flex;justify-content:center;padding-top:4px}
+.pt{width:13px;height:13px;border-radius:50%;display:inline-block}
+.pt.g{background:#1a9e4b}.pt.y{background:#f2b705}.pt.r{background:var(--red)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--grey);padding:6px 0}
+.key .pt{width:10px;height:10px;margin-right:5px;vertical-align:-1px}
 li.job.hid{opacity:.45}
 .t{font-weight:700;font-size:16px;line-height:1.35;background:none;border:0;padding:0;text-align:left;cursor:pointer;display:block;width:100%}
 .t:hover{text-decoration:underline}
@@ -93,8 +100,8 @@ footer ul{columns:3 200px;padding-left:18px}
  .tools button,select.sel{min-height:40px;padding:6px 10px;font-size:14px}
  #copy{display:none}
  .active{display:none}
- li.job>.acts{display:none}
- li.job{grid-template-columns:minmax(0,1fr)}
+ li.job>.acts,.lhead .ah{display:none}
+ li.job,.lhead{grid-template-columns:minmax(0,1fr) 28px 28px;gap:0 4px}
  .det .acts{display:flex}
  .presets{gap:6px}
  .presets button{padding:6px 10px;min-height:40px;font-size:14px}
@@ -140,6 +147,8 @@ footer ul{columns:3 200px;padding-left:18px}
    </div>
   </div>
   <div class="active" id="active"></div>
+  <div class="key"><span><i class="pt g"></i>krävs</span><span><i class="pt y"></i>annonsen säger inget</span><span><i class="pt r"></i>behövs inte / merit</span></div>
+  <div class="lhead"><span style="text-align:left">Tjänst</span><span>EN</span><span>CN</span><span class="ah"></span></div>
   <ol id="list"></ol>
   <button class="more" id="more" type="button" hidden>Visa fler</button>
  </section>
@@ -220,13 +229,15 @@ function fmtDate(r){if(!r.posted)return 'datum okänt';const a=r._a;return a<=0?
 function enBadge(r){const cls=r.en==='required'?'req':r.en==='unknown'||r.en==='merit'?'weak':'';return `<span class="b ${cls}">${EN[r.en]}</span>`}
 function cnBadge(r,c){if(c&&r.cn!=='required'&&r.cn!=='merit')return '';const cls=r.cn==='required'?'cnreq':r.cn==='not_required'?'req':r.cn==='merit'?'':'weak';return `<span class="b ${cls}">${CN[r.cn]}</span>`}
 
+const DOT={required:'g',merit:'r',not_required:'r',implied:'y',unknown:'y'};
+function dot(k,v){const t=(k==='en'?EN:CN)[v];return `<i class="pt ${DOT[v]}" title="${t}" role="img" aria-label="${t}"></i>`}
 function row(r){
  const m=marks[r.id]||{};
- const lang=(r.en==='required'||r.en==='implied')&&r.cn!=='required'?'':`${enBadge(r)}`;
  return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
   <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
-   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${cnBadge(r,1)}${lang}</div>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}</div>
   </div>
+  <div class="lc">${dot('en',r.en)}</div><div class="lc">${dot('cn',r.cn)}</div>
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div>
   ${openId===r.id?detail(r):''}
  </li>`}
