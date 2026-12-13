@@ -579,7 +579,7 @@ def chinajob_list():
                 dm = re.search(r"Posted on ([A-Za-z]{3} \d{1,2}, \d{4})", post.get_text(" ", strip=True) if post else "")
                 info = it.select_one(".job-info")
                 out[m.group(1)] = {
-                    "id": f"cj-{m.group(1)}", "title": t.get_text(" ", strip=True) if t else "",
+                    "id": f"cj-{m.group(1)}", "title": re.sub(r"\s+", " ", t.get_text()).strip() if t else "",
                     "company": emp.get_text(strip=True) if emp else "", "location": "Shanghai",
                     "url": f"https://www.chinajob.com/job/job-detail.php?jobid={m.group(1)}",
                     "posted": dm.group(1) if dm else "", "source": "ChinaJob",
@@ -606,18 +606,15 @@ def chinajob_detail(url):
     if not r or r.status_code != 200:
         return None
     soup = BeautifulSoup(r.text, "lxml")
-    txt = html_to_text(str(soup.select_one(".cj-main, main, #main, .container") or soup.body))
-    loc = ""
-    m = re.search(r"(?:Location|Work Place|City)\s*[:：]?\s*\n?\s*([^\n]{2,60})", txt)
-    if m:
-        loc = m.group(1)
-    comp = ""
-    m = re.search(r"(?:Company|Employer)\s*[:：]?\s*\n?\s*([^\n]{2,80})", txt)
-    if m:
-        comp = m.group(1)
-    h1 = soup.select_one("h1")
-    return {"description": txt[:8000], "location": loc, "company": comp,
-            "title": h1.get_text(strip=True) if h1 else ""}
+    main = soup.select_one(".cj-wrap-main")
+    if not main:
+        return {"description": ""}
+    for junk in main.select("script, style, nav, .cj-share-list"):
+        junk.decompose()
+    txt = html_to_text(str(main))
+    if re.search(r"(?i)please\s+login", txt) and len(txt) < 600:
+        return {"description": "", "extra": {"login_required": "1"}}
+    return {"description": txt[:8000]}
 
 
 DETAIL_FUNCS = {
