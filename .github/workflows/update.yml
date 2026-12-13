@@ -58,8 +58,8 @@ jobs:
           git fetch -q origin main
           git reset -q --hard origin/main
           cp -r /tmp/out/data/. data/
-          cp /tmp/out/site/jobs.json site/jobs.json
-          cp template.html site/index.html
+          # Bygg om med SENASTE koden, så att nya regler (ålder, kinesiska) alltid gäller
+          python fetch_jobs.py --build-only
           git add data site
           if git diff --cached --quiet; then
             echo "Inga ändringar."
