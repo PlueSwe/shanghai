@@ -25,6 +25,7 @@ def log(*a):
     print(*a, flush=True)
 
 
+WORKDAY_BUDGET_S = 20 * 60  # max tid för Workday-listorna per körning
 FAILED = set()  # (källa, företag) som inte svarade denna körning -> behåll förra körningens jobb
 BLOCKED = {}  # host -> antal 429 i rad; spärrade värdar hoppas över resten av körningen
 
@@ -212,7 +213,13 @@ WORKDAY = [
 
 def workday_list():
     out = []
-    for name, host, tenant, site in WORKDAY:
+    t0 = time.time()
+    order = WORKDAY[:]
+    random.shuffle(order)  # slumpad ordning så att inte samma företag alltid hamnar sist
+    for name, host, tenant, site in order:
+        if time.time() - t0 > WORKDAY_BUDGET_S:
+            FAILED.add(("Workday", name))  # tiden slut: behåll förra körningens jobb
+            continue
         base = f"https://{host}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
         n = 0
         offset = 0

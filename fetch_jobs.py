@@ -26,6 +26,7 @@ TEMPLATE = ROOT / "template.html"
 OUT_HTML = ROOT / "site" / "index.html"
 
 CST = timezone(timedelta(hours=8))
+DETAIL_BUDGET_S = 35 * 60  # max tid för annonstexter per körning; resten tas nästa gång
 # Annonser äldre än så räknas som inaktuella. Jobbsajter rensar dåligt -> kort gräns.
 # Arbetsgivarnas egna system visar bara öppna tjänster, men över ett år gamla är oftast "evergreen".
 MAX_AGE_DAYS = {"ChinaJob": 60, "SmartShanghai": 60, "LinkedIn": 60, "default": 365}
@@ -137,7 +138,11 @@ def enrich(jobs, cache, max_details):
     todo = [j for j in todo if not j.get("title") or C.is_it(j["title"]) or j.get("_sv_hint")
             or SWEDISH_COS.search(j.get("company") or "")]
     S.log(f"Detaljer att hämta: {len(todo)} (cache: {len(cache)})")
+    t0 = time.time()
     for i, j in enumerate(todo[:max_details]):
+        if time.time() - t0 > DETAIL_BUDGET_S:
+            S.log(f"   tidsgräns för detaljer nådd – resten hämtas nästa körning ({len(todo) - i} kvar)")
+            break
         kind, arg = j["_detail"]
         try:
             d = S.DETAIL_FUNCS[kind](arg)
