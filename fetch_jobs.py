@@ -175,6 +175,8 @@ def build_records(jobs, cache, first_seen, today):
         if not it and not sv:
             continue
         lang = C.language_profile(title, desc)
+        if lang["cn"] == "required":
+            continue  # jobb som kräver kinesiska listas inte alls
         posted = parse_posted(d.get("posted_date") or j.get("posted"), today)
         limit = MAX_AGE_DAYS.get(j.get("_src"), MAX_AGE_DAYS["default"])
         if posted and (today - datetime.fromisoformat(posted).date()).days > limit:

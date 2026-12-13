@@ -200,8 +200,8 @@ const FACETS=[
  {k:'company',t:'Företag',search:1},
 ];
 const PRESETS=[
- {id:'easy',t:'Engelska räcker',f:{en:['required','implied'],cn:['not_required','unknown','merit']}},
- {id:'strict',t:'Engelska krävs, kinesiska nämns inte',f:{en:['required'],cn:['not_required','unknown']}},
+ {id:'easy',t:'Engelska räcker',f:{en:['required','implied']}},
+ {id:'strict',t:'Engelska krävs',f:{en:['required']}},
 ];
 let sortRev=false,mode=store.get('mode','it'),FS=store.get('fs',{}),D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
 const lastVisit=store.get('lastVisit',null);
