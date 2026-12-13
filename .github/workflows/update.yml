@@ -53,21 +53,20 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Datafilerna ersätts i sin helhet (blandas aldrig rad för rad med andra commits).
+          mkdir -p /tmp/out && cp -r data site /tmp/out/
+          git fetch -q origin main
+          git reset -q --hard origin/main
+          cp -r /tmp/out/data/. data/
+          cp /tmp/out/site/jobs.json site/jobs.json
+          cp template.html site/index.html
           git add data site
           if git diff --cached --quiet; then
             echo "Inga ändringar."
           else
-            git commit -m "Uppdatera jobb $(TZ=Europe/Stockholm date '+%Y-%m-%d %H:%M')"
+            git commit -q -m "Uppdatera jobb $(TZ=Europe/Stockholm date '+%Y-%m-%d %H:%M')"
+            git push origin HEAD:main
           fi
-          # Ta in ändringar som pushats under körningen (t.ex. ny design) innan push.
-          # Vid krock i genererade filer vinner körningens färska data; sidmallen byggs om.
-          git pull --rebase -X theirs origin main
-          cp template.html site/index.html
-          if ! git diff --quiet -- site/index.html; then
-            git add site/index.html
-            git commit -m "Bygg om sidan från mallen"
-          fi
-          git push origin HEAD:main
 
       - name: Publicera på jobb.shade.se
         env:

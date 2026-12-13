@@ -59,7 +59,10 @@ select.sel{padding:10px;border:2px solid var(--ink);background:var(--bg);border-
 ol{list-style:none;margin:0;padding:0}
 li.job,.lhead{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) 34px 34px 102px;gap:0 6px;align-items:start}
 .lhead{padding:6px 0;font-size:12px;font-weight:700;color:var(--grey);border-bottom:2px solid var(--ink)}
-.lhead span{text-align:center}
+.lhead button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:2px;min-height:28px}
+.lhead button:hover,.lhead button.on{color:var(--ink)}
+.lhead button.on::after{content:"▼";font-size:9px}
+.lhead button.on.rev::after{content:"▲"}
 .lc{display:flex;justify-content:center;padding-top:4px}
 .pt{width:13px;height:13px;border-radius:50%;display:inline-block}
 .pt.g{background:#1a9e4b}.pt.y{background:#f2b705}.pt.r{background:var(--red)}
@@ -153,7 +156,8 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
      <option value="seen">Senast upptäckt</option>
      <option value="company">Företag A–Ö</option>
      <option value="title">Titel A–Ö</option>
-     <option value="en">Starkast engelska-signal</option>
+     <option value="en">Engelska krävs först</option>
+     <option value="cn">Kinesiska krävs först</option>
     </select>
     <button id="copy" type="button">Kopiera som tabell</button>
     <button id="reset" type="button">Rensa filter</button>
@@ -161,7 +165,7 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
   </div>
   <div class="active" id="active"></div>
   <div class="key"><span><i class="pt g"></i>krävs</span><span><i class="pt y"></i>annonsen säger inget</span><span><i class="pt r"></i>behövs inte / merit</span></div>
-  <div class="lhead"><span style="text-align:left">Tjänst</span><span>EN</span><span>CN</span><span class="ah"></span></div>
+  <div class="lhead" id="lhead"><button data-s="title" style="justify-content:flex-start">Tjänst</button><button data-s="en" title="Sortera: krävs först">EN</button><button data-s="cn" title="Sortera: krävs först">CN</button><span class="ah"></span></div>
   <ol id="list"></ol>
   <button class="more" id="more" type="button" hidden>Visa fler</button>
  </section>
@@ -196,7 +200,7 @@ const PRESETS=[
  {id:'nocn',t:'Uttryckligen ingen kinesiska',f:{cn:['not_required']}},
  {id:'all',t:'Alla IT-jobb',f:{}},
 ];
-let mode=store.get('mode','it'),FS=store.get('fs',{}),D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
+let sortRev=false,mode=store.get('mode','it'),FS=store.get('fs',{}),D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
 const lastVisit=store.get('lastVisit',null);
 
 function age2days(r){const d=r.posted||r.first_seen;if(!d)return 9999;return Math.round((new Date(D.today+'T00:00')-new Date(d+'T00:00'))/864e5)}
@@ -275,7 +279,14 @@ function apply(keepLimit){
  QT=parseQ(Q);
  res=J.filter(r=>match(r));
  const s=$('#sort').value,key=r=>r.posted||r.first_seen;
- res.sort(s==='company'?(a,b)=>a.company.localeCompare(b.company)||a.title.localeCompare(b.title):s==='title'?(a,b)=>a.title.localeCompare(b.title):s==='seen'?(a,b)=>b.first_seen.localeCompare(a.first_seen)||key(b).localeCompare(key(a)):s==='en'?(a,b)=>(enRank[b.en]+cnRank[b.cn])-(enRank[a.en]+cnRank[a.cn])||key(b).localeCompare(key(a)):(a,b)=>key(b).localeCompare(key(a)));
+ const DR={required:0,implied:1,unknown:1,merit:2,not_required:2},dir=sortRev?-1:1;
+ const cmp=s==='company'?(a,b)=>a.company.localeCompare(b.company)||a.title.localeCompare(b.title)
+  :s==='title'?(a,b)=>a.title.localeCompare(b.title)
+  :s==='seen'?(a,b)=>b.first_seen.localeCompare(a.first_seen)||key(b).localeCompare(key(a))
+  :s==='en'||s==='cn'?(a,b)=>DR[a[s]]-DR[b[s]]||key(b).localeCompare(key(a))
+  :(a,b)=>key(b).localeCompare(key(a));
+ res.sort((a,b)=>dir*cmp(a,b));
+ document.querySelectorAll('#lhead [data-s]').forEach(b=>{b.classList.toggle('on',b.dataset.s===s);b.classList.toggle('rev',b.dataset.s===s&&sortRev)});
  $('#shown').textContent=res.length;
  $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):(mode==='sv'&&!J.some(r=>r.sv)?'<li class="empty">Just nu finns ingen annons i Shanghai som efterfrågar svenska. Listan kontrolleras två gånger om dagen – annonser dyker upp här när de finns.</li>':'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>');
  $('#more').hidden=res.length<=limit;$('#more').textContent=`Visa fler (${res.length-limit} kvar)`;
@@ -311,7 +322,8 @@ function bind(){
  $('#facets').addEventListener('input',e=>{const k=e.target.dataset.fs;if(!k)return;const q=e.target.value.toLowerCase();document.querySelectorAll(`[data-opts="${k}"] label`).forEach(l=>l.style.display=l.dataset.v.includes(q)?'':'none')});
  $('#facets').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'){openState[d.dataset.k]=d.open;store.set('open',openState)}},true);
  let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim();apply()},180)});
- $('#sort').addEventListener('change',()=>apply());
+ $('#sort').addEventListener('change',()=>{sortRev=false;apply()});
+ $('#lhead').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;if($('#sort').value===k)sortRev=!sortRev;else{$('#sort').value=k;sortRev=false}apply()});
  $('#more').addEventListener('click',()=>{limit+=60;apply(true)});
  $('#reset').addEventListener('click',()=>{F={};Q='';age='all';onlySal=onlyDesc=false;view='all';$('#q').value='';apply()});
  $('#ftoggle').addEventListener('click',()=>$('#aside').classList.toggle('open'));
