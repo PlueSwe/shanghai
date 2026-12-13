@@ -136,6 +136,8 @@ def collect(args, prev_raw):
 
 
 def enrich(jobs, cache, max_details):
+    for k, v in S.PRELOAD.items():  # annonstexter från Oderland-servern
+        cache.setdefault(k, v)
     todo = [j for j in jobs if j.get("_detail") and j["id"] not in cache]
     # lägg titlar som ser IT-ish ut först, och hoppa över uppenbart icke-IT (sparar anrop)
     todo = [j for j in todo if not j.get("title") or C.is_it(j["title"]) or j.get("_sv_hint")

@@ -7,6 +7,7 @@ import json
 import re
 import time
 import random
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 import requests
@@ -226,7 +227,44 @@ WORKDAY = [
 ]
 
 
+PRELOAD = {}  # id -> annonstext som Oderland-servern redan hämtat
+WD_SERVER_URL = "https://jobb.shade.se/wd/workday.json"
+WD_FROM_SERVER = False
+
+
+def workday_from_server():
+    """Workday spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/workday_server.py)."""
+    global WD_FROM_SERVER
+    r = get(WD_SERVER_URL + f"?t={int(time.time())}", base_sleep=0.1, retries=2)
+    if not r or r.status_code != 200:
+        return None
+    try:
+        d = r.json()
+        gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
+    except Exception:
+        return None
+    age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
+    if age_h > 20:
+        log(f"  Workday-filen från servern är {age_h:.0f} h gammal – hämtar direkt i stället")
+        return None
+    out = []
+    for j in d.get("jobs", []):
+        j["_detail"] = tuple(j["_detail"])
+        det = j.pop("detail", None)
+        if det:
+            PRELOAD[j["id"]] = det
+        out.append(j)
+    for name in d.get("failed", []):
+        FAILED.add(("Workday", name))
+    WD_FROM_SERVER = True
+    log(f"  Workday via Oderland-servern: {len(out)} jobb ({len(PRELOAD)} med annonstext), {len(d.get('failed', []))} företag svarade inte")
+    return out
+
+
 def workday_list():
+    srv = workday_from_server()
+    if srv is not None:
+        return srv
     out = []
     t0 = time.time()
     order = WORKDAY[:]
@@ -281,6 +319,8 @@ def workday_list():
 def workday_swedish_list():
     """Sök 'Swedish' i alla Workday-arbetsgivare och behåll Shanghai-annonser (alla yrken)."""
     out = []
+    if WD_FROM_SERVER:  # servern söker redan 'Swedish'
+        return out
     t0 = time.time()
     for name, host, tenant, site in WORKDAY:
         if ("Workday", name) in FAILED or time.time() - t0 > 5 * 60:

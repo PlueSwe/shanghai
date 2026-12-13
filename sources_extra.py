@@ -326,6 +326,12 @@ def swedish_cos_list():
     return sources_swedish.swedish_cos_list()
 
 
+def alt_list():
+    """Workday-bolag via egna karriärsajter (sources_alt). Lazy import mot cirkulär import."""
+    import sources_alt
+    return sources_alt.alt_list()
+
+
 EXTRA_LIST = [
     ("eFinancialCareers", efc_list),
     ("AMD", amd_list),
@@ -335,5 +341,6 @@ EXTRA_LIST = [
     ("Apple", apple_list),
     ("Arm", arm_list),
     ("SvenskaBolag", swedish_cos_list),
+    ("Alternativa", alt_list),
 ]
 EXTRA_DETAIL = {"michaelpage": michaelpage_detail, "ldjson": ldjson_detail, "apple": apple_detail}
