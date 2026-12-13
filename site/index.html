@@ -225,7 +225,8 @@ function renderFacets(){
  $('#facets').innerHTML=html.join('');
 }
 
-function fmtDate(r){if(!r.posted)return 'datum okänt';const a=r._a;return a<=0?'idag':a===1?'igår':a<14?a+' d sedan':r.posted.slice(5).replace('-','/')}
+const MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+function fmtDate(r){if(!r.posted)return 'datum okänt';const [y,m,d]=r.posted.split('-');return `${+d} ${MON[+m-1]}${y!==D.today.slice(0,4)?' '+y:''}`}
 function enBadge(r){const cls=r.en==='required'?'req':r.en==='unknown'||r.en==='merit'?'weak':'';return `<span class="b ${cls}">${EN[r.en]}</span>`}
 function cnBadge(r,c){if(c&&r.cn!=='required'&&r.cn!=='merit')return '';const cls=r.cn==='required'?'cnreq':r.cn==='not_required'?'req':r.cn==='merit'?'':'weak';return `<span class="b ${cls}">${CN[r.cn]}</span>`}
 
