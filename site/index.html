@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IT-jobb i Shanghai</title>
+<title>Jobb i Shanghai</title>
 <meta name="claude:search" content="En sökbar lista över IT-jobb i Shanghai hämtade från arbetsgivarsidor, jobbsajter och LinkedIn. Varje annons är klassad efter om engelska krävs och om kinesiska krävs, med citat ur annonsen som bevis. Man filtrerar på språk, roll, senioritet, källa, datum och mer, och kan stjärnmärka eller dölja annonser. Ser ut som en strikt svartvit tidtabell med röda markeringar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -132,7 +132,7 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
 </head>
 <body>
 <header>
- <h1>Jobb i Shanghai<br><span id="h1sub">där engelska räcker</span></h1>
+ <h1>Jobb i Shanghai</h1>
  <div class="big"><b id="total">–</b><small id="upd">laddar annonser…</small></div>
  <p class="lede">Annonser från arbetsgivarsidor, jobbsajter och LinkedIn. Varje annons läses automatiskt: krävs engelska, och krävs kinesiska? Klicka på en tjänst för att se meningen i annonsen som avgjorde. Klassningen kan ha fel – läs alltid originalannonsen.</p>
 </header>
@@ -303,7 +303,6 @@ function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([
 function renderTabs(){
  const nIt=J.filter(r=>r.it!==false).length,nSv=J.filter(r=>r.sv).length;
  $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b><small>alla yrken</small></button>`;
- $('#h1sub').textContent=mode==='sv'?'där svenska efterfrågas':'där engelska räcker';
  $('#total').textContent=mode==='sv'?nSv:nIt;$('#tot2').textContent=mode==='sv'?nSv:nIt;
  $('#presets').hidden=mode==='sv';
 }
