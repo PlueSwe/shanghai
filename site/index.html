@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT-jobb i Shanghai</title>
+<meta name="claude:search" content="En sökbar lista över IT-jobb i Shanghai hämtade från arbetsgivarsidor, jobbsajter och LinkedIn. Varje annons är klassad efter om engelska krävs och om kinesiska krävs, med citat ur annonsen som bevis. Man filtrerar på språk, roll, senioritet, källa, datum och mer, och kan stjärnmärka eller dölja annonser. Ser ut som en strikt svartvit tidtabell med röda markeringar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f1f1f1);--grey:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f3f3f3,#181818);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{border-top:10px solid var(--ink);max-width:1320px;margin:0 auto;padding:22px 20px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.02;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--red)}
+.lede{grid-column:1/-1;color:var(--grey);margin:0;max-width:75ch;font-size:15px}
+.big{text-align:right;font-stretch:112%;font-weight:800;line-height:.9}
+.big b{display:block;font-size:clamp(48px,8vw,96px);color:var(--red)}
+.big small{font-weight:500;font-stretch:100%;font-size:13px;color:var(--grey)}
+.presets{max-width:1320px;margin:0 auto;padding:0 20px 14px;display:flex;flex-wrap:wrap;gap:8px}
+.presets button{border:2px solid var(--ink);background:none;border-radius:0;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.presets button.on{background:var(--ink);color:var(--bg)}
+main{max-width:1320px;margin:0 auto;padding:0 20px 60px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;border-top:2px solid var(--ink)}
+aside{padding-top:16px}
+aside details{border-bottom:1px solid var(--line);padding:10px 0}
+aside summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:32px;align-items:center}
+aside summary::-webkit-details-marker{display:none}
+aside summary::after{content:"+";font-weight:800;color:var(--grey)}
+aside details[open] summary::after{content:"–"}
+.opts{display:grid;gap:2px;margin-top:6px;max-height:300px;overflow:auto}
+.opts label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:15px;cursor:pointer;padding:3px 0}
+.opts label i{font-style:normal;color:var(--grey);font-size:13px;font-variant-numeric:tabular-nums}
+.opts label.zero{opacity:.45}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--red);margin:0}
+.search{width:100%;font-size:16px;padding:12px;border:2px solid var(--ink);background:var(--bg);border-radius:0}
+.hint{font-size:13px;color:var(--grey);margin:4px 0 0}
+select.sel{padding:10px;border:2px solid var(--ink);background:var(--bg);border-radius:0;min-height:44px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:16px 0 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.bar .n{font-weight:700}
+.bar .n b{color:var(--red);font-stretch:112%;font-size:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{border:1px solid var(--line);background:var(--soft);padding:8px 12px;min-height:44px;cursor:pointer;border-radius:0}
+.active{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}
+.active button{border:0;background:var(--soft);padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
+.active button::after{content:" ×";color:var(--red);font-weight:800}
+ol{list-style:none;margin:0;padding:0}
+li.job{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+li.job.hid{opacity:.45}
+.t{font-weight:700;font-size:17px;line-height:1.3;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.t:hover{text-decoration:underline}
+.meta{color:var(--grey);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.meta .co{color:var(--ink);font-weight:600}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.b{font-size:12px;font-weight:700;padding:3px 7px;border:1.5px solid var(--ink);white-space:nowrap}
+.b.req{background:var(--ink);color:var(--bg)}
+.b.cnreq{background:var(--red);border-color:var(--red);color:#fff}
+.b.weak{border-style:dashed;color:var(--grey);border-color:var(--grey)}
+.b.new{border-color:var(--red);color:var(--red)}
+.b.fl{border-color:var(--line);font-weight:500}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.date{font-variant-numeric:tabular-nums;font-weight:700;font-stretch:112%;white-space:nowrap}
+.acts{display:flex;gap:2px}
+.acts button{border:0;background:none;width:40px;height:40px;cursor:pointer;font-size:18px;color:var(--grey)}
+.acts button.on{color:var(--red)}
+.det{grid-column:1/-1;background:var(--soft);padding:14px 16px;margin-top:8px;font-size:15px}
+.det h4{margin:10px 0 4px;font-size:13px;color:var(--grey);font-weight:600}
+.det h4:first-child{margin-top:0}
+.ev{border-left:3px solid var(--ink);padding-left:10px;margin:4px 0}
+.ev.cn{border-color:var(--red)}
+.desc{white-space:pre-wrap;max-height:340px;overflow:auto;font-size:14px;line-height:1.55;background:var(--bg);padding:10px;border:1px solid var(--line)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{border:2px solid var(--ink);padding:8px 12px;text-decoration:none;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.links a.main{background:var(--ink);color:var(--bg)}
+.more{display:block;margin:20px auto;border:2px solid var(--ink);background:none;padding:12px 24px;min-height:44px;font-weight:700;cursor:pointer}
+.empty{padding:40px 0;color:var(--grey)}
+footer{max-width:1320px;margin:0 auto;padding:24px 20px 40px;border-top:2px solid var(--ink);color:var(--grey);font-size:14px}
+footer ul{columns:3 200px;padding-left:18px}
+.filtbtn{display:none}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:none;z-index:5}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,1fr)}
+ aside{display:none;border-bottom:2px solid var(--ink)}
+ aside.open{display:block}
+ .filtbtn{display:inline-flex;align-items:center}
+ header{grid-template-columns:minmax(0,1fr)}
+ .big{text-align:left}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>IT-jobb i Shanghai<br><span>där engelska räcker</span></h1>
+ <div class="big"><b id="total">–</b><small id="upd">laddar annonser…</small></div>
+ <p class="lede">Annonser från arbetsgivarsidor, jobbsajter och LinkedIn. Varje annons läses automatiskt: krävs engelska, och krävs kinesiska? Klicka på en tjänst för att se meningen i annonsen som avgjorde. Klassningen kan ha fel – läs alltid originalannonsen.</p>
+</header>
+<div class="presets" id="presets"></div>
+<main>
+ <aside id="aside">
+  <div style="padding:6px 0 10px">
+   <input id="q" class="search" type="search" placeholder="Sök titel, företag, text…" autocomplete="off">
+   <p class="hint">Flera ord = alla måste finnas. -ord utesluter. "fras" söker exakt.</p>
+  </div>
+  <div id="facets"></div>
+ </aside>
+ <section>
+  <div class="bar">
+   <div class="n"><b id="shown">0</b> av <span id="tot2">0</span> annonser</div>
+   <div class="tools">
+    <button class="filtbtn" id="ftoggle" type="button">Filter</button>
+    <select id="sort" class="sel" aria-label="Sortering">
+     <option value="date">Nyast publicerad</option>
+     <option value="seen">Senast upptäckt</option>
+     <option value="company">Företag A–Ö</option>
+     <option value="title">Titel A–Ö</option>
+     <option value="en">Starkast engelska-signal</option>
+    </select>
+    <button id="copy" type="button">Kopiera som tabell</button>
+    <button id="reset" type="button">Rensa filter</button>
+   </div>
+  </div>
+  <div class="active" id="active"></div>
+  <ol id="list"></ol>
+  <button class="more" id="more" type="button" hidden>Visa fler</button>
+ </section>
+</main>
+<footer id="foot"></footer>
+<div class="toast" id="toast"></div>
+<script>const EMBED=/*__DATA__*/null;</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('shjobs.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('shjobs.'+k,JSON.stringify(v))}catch(e){}}};
+
+const EN={required:'Engelska krävs',implied:'Engelsk annons',merit:'Engelska merit',unknown:'Engelska okänt'};
+const CN={not_required:'Kinesiska krävs ej',unknown:'Kinesiska ej nämnt',merit:'Kinesiska merit',required:'Kinesiska krävs'};
+const AGE=[['all','Alla datum'],['1','Senaste dygnet'],['3','Senaste 3 dagarna'],['7','Senaste veckan'],['14','Senaste 2 veckorna'],['30','Senaste månaden'],['90','Senaste 3 månaderna']];
+const FACETS=[
+ {k:'en',t:'Engelska',lab:v=>EN[v],order:Object.keys(EN),open:1},
+ {k:'cn',t:'Kinesiska',lab:v=>CN[v],order:Object.keys(CN),open:1},
+ {k:'role',t:'Roll',open:1},
+ {k:'seniority',t:'Senioritet',order:['Praktik','Junior / nyexad','Mellan / ej angivet','Senior','Staff / lead','Chef / direktör']},
+ {k:'emp',t:'Anställningsform'},
+ {k:'mode',t:'Arbetsplats',order:['På plats','Hybrid','Distans','Ej angivet']},
+ {k:'kind',t:'Arbetsgivare'},
+ {k:'flags',t:'Signaler i annonsen'},
+ {k:'source',t:'Källa'},
+ {k:'company',t:'Företag',search:1},
+];
+const PRESETS=[
+ {id:'easy',t:'Engelska räcker',f:{en:['required','implied'],cn:['not_required','unknown','merit']}},
+ {id:'strict',t:'Engelska krävs, kinesiska nämns inte',f:{en:['required'],cn:['not_required','unknown']}},
+ {id:'nocn',t:'Uttryckligen ingen kinesiska',f:{cn:['not_required']}},
+ {id:'all',t:'Alla IT-jobb',f:{}},
+];
+let D,J=[],F={},Q='',age='all',onlySal=false,onlyDesc=false,marks=store.get('marks',{}),view='all',limit=60,openId=null;
+const lastVisit=store.get('lastVisit',null);
+
+function age2days(r){const d=r.posted||r.first_seen;if(!d)return 9999;return Math.round((new Date(D.today+'T00:00')-new Date(d+'T00:00'))/864e5)}
+function prep(){J=D.jobs.map(r=>({...r,kind:r.recruiter?'Rekryterare / anonym':'Direkt hos arbetsgivaren',_a:age2days(r),_s:(r.title+' '+r.company+' '+r.desc+' '+r.location).toLowerCase(),_new:!!(lastVisit&&r.first_seen>lastVisit)}))}
+
+function parseQ(q){const terms=[];q.toLowerCase().replace(/"([^"]+)"|(\S+)/g,(m,a,b)=>{let t=a||b,neg=false;if(!a&&t[0]==='-'&&t.length>1){neg=true;t=t.slice(1)}terms.push({t,neg})});return terms}
+let QT=[];
+function match(r,skip,f0){
+ const Fx=f0||F;const m=marks[r.id]||{};
+ if(view==='fav'&&!m.fav)return false;
+ if(view==='applied'&&!m.applied)return false;
+ if(view==='hidden'?!m.hid:m.hid)return false;
+ if(view==='new'&&!r._new)return false;
+ if(age!=='all'&&r._a>+age)return false;
+ if(onlySal&&!r.salary)return false;
+ if(onlyDesc&&!r.has_desc)return false;
+ for(const f of FACETS){if(f.k===skip)continue;const sel=Fx[f.k];if(!sel||!sel.length)continue;
+  const v=r[f.k];if(Array.isArray(v)){if(!sel.every(s=>v.includes(s)))return false}else if(!sel.includes(v))return false}
+ for(const {t,neg} of QT){if(r._s.includes(t)===neg)return false}
+ return true}
+
+function counts(f){const c={};for(const r of J){if(!match(r,f.k))continue;const v=r[f.k];(Array.isArray(v)?v:[v]).forEach(x=>{if(x!==''&&x!=null)c[x]=(c[x]||0)+1})}return c}
+function allVals(f){const s=new Set();J.forEach(r=>{const v=r[f.k];(Array.isArray(v)?v:[v]).forEach(x=>{if(x!==''&&x!=null)s.add(x)})});let a=[...s];
+ if(f.order)a.sort((x,y)=>(f.order.indexOf(x)+1||99)-(f.order.indexOf(y)+1||99));return a}
+
+const openState=store.get('open',{});
+function cntView(v){return J.filter(r=>v==='new'?r._new:v==='fav'?marks[r.id]?.fav:v==='applied'?marks[r.id]?.applied:marks[r.id]?.hid).length}
+function renderFacets(){
+ const html=[];
+ html.push(`<details ${openState.time!==false?'open':''} data-k="time"><summary>Publicerad</summary><div class="opts">${AGE.map(([v,t])=>`<label><input type="radio" name="age" value="${v}" ${age===v?'checked':''}><span>${t}</span><i></i></label>`).join('')}</div></details>`);
+ html.push(`<details ${openState.view?'open':''} data-k="view"><summary>Mina markeringar</summary><div class="opts">${[['all','Alla utom dolda'],['new','Nya sedan förra besöket'],['fav','Stjärnmärkta'],['applied','Sökta'],['hidden','Dolda']].map(([v,t])=>`<label><input type="radio" name="view" value="${v}" ${view===v?'checked':''}><span>${t}</span><i>${v==='all'?'':cntView(v)}</i></label>`).join('')}</div></details>`);
+ for(const f of FACETS){
+  const c=counts(f),sel=F[f.k]||[];let vals=allVals(f);
+  if(!f.order)vals.sort((a,b)=>(c[b]||0)-(c[a]||0)||String(a).localeCompare(b));
+  const isOpen=openState[f.k]!==undefined?openState[f.k]:!!f.open;
+  html.push(`<details ${isOpen?'open':''} data-k="${f.k}"><summary>${f.t}${sel.length?` (${sel.length})`:''}</summary>${f.search?`<input class="search" data-fs="${f.k}" placeholder="Filtrera företag…" style="padding:8px;margin-top:6px">`:''}<div class="opts" data-opts="${f.k}">${vals.map(v=>`<label class="${c[v]?'':'zero'}" data-v="${esc(String(v).toLowerCase())}"><input type="checkbox" data-f="${f.k}" value="${esc(v)}" ${sel.includes(v)?'checked':''}><span>${esc(f.lab?f.lab(v):v)}</span><i>${c[v]||0}</i></label>`).join('')}</div></details>`);
+ }
+ html.push(`<details open data-k="misc"><summary>Övrigt</summary><div class="opts"><label><input type="checkbox" id="sal" ${onlySal?'checked':''}><span>Bara med lön angiven</span><i></i></label><label><input type="checkbox" id="hasd" ${onlyDesc?'checked':''}><span>Bara med annonstext</span><i></i></label></div></details>`);
+ $('#facets').innerHTML=html.join('');
+}
+
+function fmtDate(r){if(!r.posted)return 'datum saknas';const a=r._a;return a<=0?'idag':a===1?'igår':a<14?a+' dagar sedan':r.posted}
+function enBadge(r){const cls=r.en==='required'?'req':r.en==='unknown'||r.en==='merit'?'weak':'';return `<span class="b ${cls}">${EN[r.en]}</span>`}
+function cnBadge(r){const cls=r.cn==='required'?'cnreq':r.cn==='not_required'?'req':r.cn==='merit'?'':'weak';return `<span class="b ${cls}">${CN[r.cn]}</span>`}
+
+function row(r){
+ const m=marks[r.id]||{};
+ return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
+  <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span>${esc(r.role)}</span><span>${esc(r.seniority)}</span>${r.mode!=='Ej angivet'?`<span>${esc(r.mode)}</span>`:''}<span>${esc(r.source)}${r.also?` +${r.also.length}`:''}</span></div>
+   <div class="badges">${enBadge(r)}${cnBadge(r)}${r._new?'<span class="b new">Ny</span>':''}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div>
+  </div>
+  <div class="side"><span class="date">${fmtDate(r)}</span>
+   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div></div>
+  ${openId===r.id?detail(r):''}
+ </li>`}
+function detail(r){
+ return `<div class="det">
+  <h4>Engelska – ${EN[r.en]}</h4><div class="ev">${r.en_ev?esc(r.en_ev):'<i>Ingen mening om engelska hittades.</i>'}</div>
+  <h4>Kinesiska – ${CN[r.cn]}</h4><div class="ev cn">${r.cn_ev?esc(r.cn_ev):'<i>Kinesiska/mandarin nämns inte i annonsen.</i>'}</div>
+  <h4>Fakta</h4><div>${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
+  ${r.desc?`<h4>Annonstext</h4><div class="desc">${esc(r.desc)}${r.desc.length>=3500?'\n…':''}</div>`:'<h4>Annonstext</h4><div><i>Ingen text hämtad – öppna originalet.</i></div>'}
+  <div class="links"><a class="main" href="${esc(r.url)}" target="_blank" rel="noopener">Öppna annonsen ↗</a>${(r.also||[]).map(a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.source)} ↗</a>`).join('')}</div>
+ </div>`}
+
+const enRank={required:3,implied:2,merit:1,unknown:0},cnRank={not_required:3,unknown:2,merit:1,required:0};
+let res=[];
+function apply(keepLimit){
+ if(!keepLimit)limit=60;
+ QT=parseQ(Q);
+ res=J.filter(r=>match(r));
+ const s=$('#sort').value,key=r=>r.posted||r.first_seen;
+ res.sort(s==='company'?(a,b)=>a.company.localeCompare(b.company)||a.title.localeCompare(b.title):s==='title'?(a,b)=>a.title.localeCompare(b.title):s==='seen'?(a,b)=>b.first_seen.localeCompare(a.first_seen)||key(b).localeCompare(key(a)):s==='en'?(a,b)=>(enRank[b.en]+cnRank[b.cn])-(enRank[a.en]+cnRank[a.cn])||key(b).localeCompare(key(a)):(a,b)=>key(b).localeCompare(key(a)));
+ $('#shown').textContent=res.length;
+ $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>';
+ $('#more').hidden=res.length<=limit;$('#more').textContent=`Visa fler (${res.length-limit} kvar)`;
+ renderFacets();renderActive();renderPresets();
+ store.set('filters',{F,Q,age,onlySal,onlyDesc,sort:s,view});
+}
+function renderActive(){
+ const a=[];for(const f of FACETS)(F[f.k]||[]).forEach(v=>a.push(`<button data-rm="${f.k}" data-v="${esc(v)}">${esc(f.lab?f.lab(v):v)}</button>`));
+ if(Q)a.push(`<button data-rm="q">”${esc(Q)}”</button>`);
+ if(age!=='all')a.push(`<button data-rm="age">${AGE.find(x=>x[0]===age)[1]}</button>`);
+ $('#active').innerHTML=a.join('');
+}
+function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort())}
+function renderPresets(){
+ $('#presets').innerHTML=PRESETS.map(p=>{const on=FACETS.every(f=>same(F[f.k],p.f[f.k]));const n=J.filter(r=>match(r,null,p.f)).length;return `<button class="${on?'on':''}" data-p="${p.id}">${p.t} · ${n}</button>`}).join('');
+}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2400)}
+
+function bind(){
+ $('#facets').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.f){const k=t.dataset.f;F[k]=F[k]||[];if(t.checked)F[k].push(t.value);else F[k]=F[k].filter(v=>v!==t.value);apply()}
+  else if(t.name==='age'){age=t.value;apply()}else if(t.name==='view'){view=t.value;apply()}
+  else if(t.id==='sal'){onlySal=t.checked;apply()}else if(t.id==='hasd'){onlyDesc=t.checked;apply()}});
+ $('#facets').addEventListener('input',e=>{const k=e.target.dataset.fs;if(!k)return;const q=e.target.value.toLowerCase();document.querySelectorAll(`[data-opts="${k}"] label`).forEach(l=>l.style.display=l.dataset.v.includes(q)?'':'none')});
+ $('#facets').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'){openState[d.dataset.k]=d.open;store.set('open',openState)}},true);
+ let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{Q=e.target.value.trim();apply()},180)});
+ $('#sort').addEventListener('change',()=>apply());
+ $('#more').addEventListener('click',()=>{limit+=60;apply(true)});
+ $('#reset').addEventListener('click',()=>{F={};Q='';age='all';onlySal=onlyDesc=false;view='all';$('#q').value='';apply()});
+ $('#ftoggle').addEventListener('click',()=>$('#aside').classList.toggle('open'));
+ $('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS.find(x=>x.id===b.dataset.p);F=JSON.parse(JSON.stringify(p.f));apply()});
+ $('#active').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const k=b.dataset.rm;if(k==='q'){Q='';$('#q').value=''}else if(k==='age')age='all';else F[k]=F[k].filter(v=>v!==b.dataset.v);apply()});
+ $('#list').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openId=openId===o.dataset.open?null:o.dataset.open;apply(true);return}
+  const mk=e.target.closest('[data-mk]');if(mk){const id=mk.closest('li').dataset.id,k=mk.dataset.mk;marks[id]=marks[id]||{};marks[id][k]=!marks[id][k];store.set('marks',marks);apply(true)}});
+ $('#copy').addEventListener('click',async()=>{
+  const rows=[['Titel','Företag','Roll','Senioritet','Engelska','Kinesiska','Publicerad','Källa','Länk']].concat(res.map(r=>[r.title,r.company,r.role,r.seniority,EN[r.en],CN[r.cn],r.posted,r.source,r.url]));
+  try{await navigator.clipboard.writeText(rows.map(r=>r.map(c=>String(c??'').replace(/\t|\n/g,' ')).join('\t')).join('\n'));toast(`${res.length} rader kopierade – klistra in i Excel eller Sheets`)}catch(err){toast('Webbläsaren nekade kopiering')}});
+}
+
+function start(d){
+ D=d;prep();
+ const s=store.get('filters',null);
+ if(s){F=s.F||{};Q=s.Q||'';age=s.age||'all';onlySal=!!s.onlySal;onlyDesc=!!s.onlyDesc;view=s.view||'all';$('#sort').value=s.sort||'date';$('#q').value=Q}
+ else F=JSON.parse(JSON.stringify(PRESETS[0].f));
+ $('#total').textContent=D.count;$('#tot2').textContent=D.count;
+ $('#upd').textContent=`IT-annonser · uppdaterad ${D.updated} (Shanghaitid)`;
+ const src=Object.entries(D.sources||{}).sort((a,b)=>b[1]-a[1]);
+ $('#foot').innerHTML=`<p><b>Källor</b> – råträffar i Shanghai per källa, före IT-filtrering och dubblettrensning. En tjänst som finns både på LinkedIn och hos arbetsgivaren visas en gång.</p><ul>${src.map(([k,v])=>`<li>${esc(k)}: ${esc(v)}</li>`).join('')}</ul><p><b>Så läses språket:</b> krävs = annonsen säger att språket ska behärskas. Merit = ”plus”, ”preferred”. Engelsk annons = inget uttalat krav, men annonsen är skriven på engelska. Kinesiska krävs ej = annonsen säger det uttryckligen. Annonser skrivna på kinesiska räknas som att kinesiska krävs.</p>`;
+ bind();apply();
+ store.set('lastVisit',D.today);
+}
+if(EMBED)start(EMBED);
+else fetch('jobs.json').then(r=>r.json()).then(start).catch(()=>{$('#upd').textContent='Kunde inte läsa jobs.json'});
+}
+</script>
+</body>
+</html>
