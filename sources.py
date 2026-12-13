@@ -27,6 +27,8 @@ def log(*a):
 
 WORKDAY_BUDGET_S = 20 * 60  # max tid för Workday-listorna per körning
 FAILED = set()  # (källa, företag) som inte svarade denna körning -> behåll förra körningens jobb
+HITS429 = {}  # totalt antal 429 per värd under körningen (nollställs inte)
+DEADLINE = {}  # värd -> time.time() då vi slutar fråga den
 BLOCKED = {}  # host -> antal 429 i rad; spärrade värdar hoppas över resten av körningen
 
 
@@ -36,7 +38,9 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
     host = url.split("/")[2]
     slow = "myworkdayjobs" in host or "linkedin" in host
     limit = 8 if slow else 3
-    if BLOCKED.get(host, 0) >= limit:
+    if BLOCKED.get(host, 0) >= limit or HITS429.get(host, 0) >= 25:
+        return None
+    if host in DEADLINE and time.time() > DEADLINE[host]:
         return None
     for i in range(retries):
         try:
@@ -48,6 +52,10 @@ def get(url, *, method="GET", retries=3, base_sleep=0.6, **kw):
         if r.status_code == 429 or r.status_code >= 500:
             if r.status_code == 429:
                 BLOCKED[host] = BLOCKED.get(host, 0) + 1
+                HITS429[host] = HITS429.get(host, 0) + 1
+                if HITS429[host] >= 25:
+                    log(f"   {host}: 25 spärrar denna körning – slutar fråga")
+                    return None
                 if BLOCKED[host] >= limit:
                     log(f"   {host} spärrar (429) – hoppar över resten av körningen")
                     return None
@@ -98,6 +106,8 @@ LI_GEO = "102772228"  # Shanghai, China
 
 def linkedin_list(max_pages=6):
     seen = {}
+    DEADLINE["www.linkedin.com"] = time.time() + 15 * 60  # listan max 15 min
+
     for kw in LI_SV + LI_KEYWORDS:
         n_kw = 0
         for page in range(max_pages):
@@ -141,6 +151,7 @@ def linkedin_list(max_pages=6):
             if len(cards) < 10:
                 break
         log(f"  LinkedIn '{kw}': +{n_kw} (totalt {len(seen)})")
+    DEADLINE.pop("www.linkedin.com", None)  # detaljerna styrs av detaljbudgeten
     return list(seen.values())
 
 
@@ -270,7 +281,10 @@ def workday_list():
 def workday_swedish_list():
     """Sök 'Swedish' i alla Workday-arbetsgivare och behåll Shanghai-annonser (alla yrken)."""
     out = []
+    t0 = time.time()
     for name, host, tenant, site in WORKDAY:
+        if ("Workday", name) in FAILED or time.time() - t0 > 5 * 60:
+            continue
         base = f"https://{host}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
         for q in ("Swedish", "Svenska"):
             r = get(base + "/jobs", method="POST", retries=1,

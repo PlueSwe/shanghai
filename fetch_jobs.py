@@ -26,7 +26,8 @@ TEMPLATE = ROOT / "template.html"
 OUT_HTML = ROOT / "site" / "index.html"
 
 CST = timezone(timedelta(hours=8))
-DETAIL_BUDGET_S = 35 * 60  # max tid för annonstexter per körning; resten tas nästa gång
+LIST_BUDGET_S = 60 * 60  # efter 60 min hoppas resterande källor över (förra körningens jobb behålls)
+DETAIL_BUDGET_S = 25 * 60  # max tid för annonstexter per körning; resten tas nästa gång
 # Annonser äldre än så räknas som inaktuella. Jobbsajter rensar dåligt -> kort gräns.
 # Arbetsgivarnas egna system visar bara öppna tjänster, men över ett år gamla är oftast "evergreen".
 MAX_AGE_DAYS = {"default": 60}  # äldre annonser än 60 dagar visas inte, oavsett källa
@@ -101,9 +102,11 @@ def norm_key(title, company):
 def collect(args, prev_raw):
     jobs = []
     sources_ok = {}
+    t_start = time.time()
     for name, fn in S.LIST_FUNCS:
         key = name.lower()
-        if (args.only and key not in args.only) or key in args.skip:
+        over = time.time() - t_start > LIST_BUDGET_S
+        if over or (args.only and key not in args.only) or key in args.skip:
             kept = [j for j in prev_raw if j.get("_src") == name]
             jobs += kept
             S.log(f"[{name}] behåller {len(kept)} från förra körningen")
@@ -124,7 +127,7 @@ def collect(args, prev_raw):
             have = {j["id"] for j in got}
             kept = [dict(j, _kept=j.get("_kept", 0) + 1) for j in prev_raw
                     if j.get("_src") == name and j.get("company") in failed and j["id"] not in have
-                    and j.get("_kept", 0) < 6]
+                    and j.get("_kept", 0) < 14]
             S.log(f"[{name}] {len(failed)} företag svarade inte – behåller {len(kept)} jobb från förra körningen")
             got += kept
         sources_ok[name] = len(got)
