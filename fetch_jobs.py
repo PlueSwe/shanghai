@@ -84,6 +84,9 @@ SWEDISH_COS = re.compile(r"(?i)scania|volvo|ericsson|ikea|ingka|h&m|atlas\s*copc
                          r"essity|getinge|astrazeneca|spotify|klarna|northvolt|polestar|nio\b|sinoqualis|business\s+sweden")
 
 
+SWEDISH_SRCS = {"SvenskaBolag", "Swedcham"}
+
+
 def source_label(j, company):
     """Visningsnamn för källan, t.ex. 'Riot Games (Greenhouse)'."""
     src = j.get("source", j.get("_src", ""))
@@ -178,9 +181,16 @@ def build_records(jobs, cache, first_seen, today):
         desc = d.get("description") or j.get("description") or ""
         it = C.is_it(title, extra.get("function", ""))
         sv, sv_ev = C.swedish_profile(desc)
-        if not it and not sv:
+        # svenskt bolag eller Swedcham-medlem: alla yrken tas med (LinkedIn-sökningar på "Swedish" räknas inte)
+        swe = j.get("_src") in SWEDISH_SRCS or bool(SWEDISH_COS.search(company or "") and j.get("_sv_hint"))
+        intl, intl_ev = C.intl_profile(desc)
+        if not it and not sv and not swe and not intl:
             continue
         lang = C.language_profile(title, desc)
+        if sv and not intl:
+            intl, intl_ev = True, sv_ev
+        if lang["cn"] == "not_required" and not intl:
+            intl, intl_ev = True, lang.get("cn_ev", "")
         if lang["cn"] == "required":
             continue  # jobb som kräver kinesiska listas inte alls
         posted = parse_posted(d.get("posted_date") or j.get("posted"), today)
@@ -204,11 +214,14 @@ def build_records(jobs, cache, first_seen, today):
             "it": it,
             "sv": sv,
             "sv_ev": sv_ev,
+            "swe": swe,
+            "intl": intl,
+            "intl_ev": intl_ev,
             "seniority": C.seniority_of(title, extra.get("seniority", "")),
             "emp": C.employment_type(title, desc, extra.get("employment_type", "")),
             "mode": C.work_mode(desc, extra.get("workplace", "")),
             "salary": C.salary(desc, extra.get("salary", "")),
-            "flags": C.flags(desc),
+            "flags": C.flags(desc) + (["Internationell profil"] if intl else []),
             "recruiter": C.is_recruiter(company),
             "industry": extra.get("industry", ""),
             "applicants": extra.get("applicants", ""),
@@ -277,7 +290,8 @@ def main():
     }
     save(OUT_JSON, payload)
     build_html(payload)
-    S.log(f"\nKlart: {len(recs)} IT-jobb i Shanghai → {OUT_HTML}")
+    S.log(f"\nKlart: {len(recs)} jobb i Shanghai ({sum(r['it'] for r in recs)} IT, {sum(r['swe'] for r in recs)} svenska bolag, "
+          f"{sum(r['intl'] for r in recs)} internationell profil) → {OUT_HTML}")
     by = {}
     for r in recs:
         by[(r["en"], r["cn"])] = by.get((r["en"], r["cn"]), 0) + 1

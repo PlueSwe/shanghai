@@ -6,7 +6,15 @@ SmartRecruiters), Amazon, Microsoft, SmartShanghai, ChinaJob och LinkedIn. Varje
 - **Engelska:** krävs / merit / engelsk annons (inget uttalat krav) / okänt
 - **Kinesiska:** krävs / merit / krävs ej (uttryckligen) / ej nämnt. Annonser skrivna på kinesiska räknas som krav.
 
-Den mening i annonsen som avgjorde visas på sidan. Sidan publiceras på https://jobb.shade.se.
+Den mening i annonsen som avgjorde visas på sidan.
+
+Flikar på sidan:
+- **IT-jobb** – alla IT-jobb där kinesiska inte krävs.
+- **Internationell profil** – jobb (alla yrken) där annonsen tyder på att man söker folk utifrån: expat/utlänning,
+  visum/arbetstillstånd, relocation, engelska som modersmål, europeiska/nordiska språk, team i Europa,
+  eller att kinesiska uttryckligen inte krävs (`classify.intl_profile`).
+- **Svenska bolag** – alla jobb (inte bara IT) från svenska bolag och Swedcham-medlemmar.
+- **Svenska önskvärt** – annonser där svenska krävs eller är merit. Sidan publiceras på https://jobb.shade.se.
 
 ## Automatisk uppdatering
 

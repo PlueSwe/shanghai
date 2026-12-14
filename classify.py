@@ -288,3 +288,43 @@ def swedish_profile(text):
         if not best or (lvl == "required" and best == "merit"):
             best, ev = lvl, _snip(s)
     return best, ev
+
+
+# ------------------------------------------------------------------ Internationell profil
+# Tecken på att arbetsgivaren söker eller tar emot folk utifrån: expat, visum, relocation,
+# engelska som modersmål, europeiska språk, team i Europa. Kinesiska som uttryckligen inte krävs
+# läggs till i fetch_jobs.py (kommer från language_profile).
+INTL_POS = [
+    r"\bexpat(riate)?s?\b|\bforeigners?\b|foreign\s+(nationals?|passport\s+holders?|candidates|talents?)|"
+    r"non[-\s]chinese|international\s+(candidates|applicants|talents?|hires?)|overseas\s+(candidates|applicants|talents?)",
+    r"visa\s+(sponsor\w*|support|assistance|application)|sponsor\w*\s+(a\s+|your\s+|the\s+)?(work\s+)?visa|"
+    r"work\s+permits?|z[-\s]visa|residence\s+permit",
+    r"relocation\s+(package|support|assistance|allowance|bonus|is\s+(available|provided|offered))|"
+    r"relocation\s+(and|&)\s+visa|relocate\s+to\s+(shanghai|china)",
+    r"native\s+english|english\s+native|native[-\s]level\s+english|"
+    r"english\s+(is\s+)?(as\s+)?(your\s+|a\s+)?(native|mother\s+tongue|first\s+language)",
+    r"\b(swedish|nordic|scandinavian|german|french|italian|spanish|dutch|danish|norwegian|finnish|european)\s+"
+    r"(language|speak\w*|native|fluen\w*|proficien\w*)|fluen\w*\s+in\s+(swedish|german|french|italian|spanish|dutch|"
+    r"danish|norwegian|finnish)|\b(swedish|german|french|italian|spanish|dutch|danish|norwegian|finnish)[-\s]speaking",
+    r"(teams?|colleagues|stakeholders|headquarters|hq)\s+(located\s+|based\s+)?(in|across)\s+(europe|sweden|germany|"
+    r"france|the\s+netherlands|the\s+nordics|scandinavia|the\s+(us|uk|united\s+states))",
+]
+INTL_POS = [re.compile(p, re.I) for p in INTL_POS]
+INTL_NEG = re.compile(r"(?i)visa\s+sponsorship\s*:?\s*no\b|relocation\s*:?\s*no\b|no\s+relocation|no\s+visa|"
+                      r"(not|unable\s+to|cannot|can\s*not|will\s+not|won'?t|doesn'?t|does\s+not|do\s+not)\s+"
+                      r"(be\s+able\s+to\s+)?(provide|offer|sponsor|support)|not\s+(available|eligible|applicable)|"
+                      r"chinese\s+(nationals?|citizens?)\s+only|only\s+(chinese|local)\s+(nationals?|citizens?|candidates)|"
+                      r"(within|elsewhere\s+in|from\s+other\s+cities\s+in)\s+(mainland\s+)?china")
+
+
+def intl_profile(text):
+    """Söker arbetsgivaren folk utifrån? Returnerar (True/False, bevis)."""
+    # "VISA Sponsorship: No" står ofta på två rader – ta bort sådana nej innan texten delas i meningar
+    text = re.sub(r"(?i)(visa\s+sponsorship|relocation)\s*:?\s*(no|n/a|none|not\s+applicable)\b", " ", text or "")
+    for s in sentences(text):
+        s = s[:600]
+        if INTL_NEG.search(s):
+            continue
+        if any(p.search(s) for p in INTL_POS):
+            return True, _snip(s)
+    return False, ""
