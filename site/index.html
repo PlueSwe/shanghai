@@ -35,6 +35,7 @@ h1 span{color:var(--red)}
 .tabs button small{font-weight:500;font-size:12px;opacity:.8}
 .b.sv{background:#006aa7;border-color:#006aa7;color:#fecc02}
 .ev.sv{border-color:#006aa7}
+.b.intl{background:var(--ink);border-color:var(--ink);color:#fff}
 main{max-width:1320px;margin:0 auto;padding:0 20px 60px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;border-top:2px solid var(--ink)}
 aside{padding-top:16px}
 aside details{border-bottom:1px solid var(--line);padding:10px 0}
@@ -101,6 +102,7 @@ li.job.hid{opacity:.45}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{border:2px solid var(--ink);padding:8px 12px;text-decoration:none;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .links a.main{background:var(--ink);color:var(--bg)}
+.more[hidden]{display:none}
 .more{display:block;margin:20px auto;border:2px solid var(--ink);background:none;padding:12px 24px;min-height:44px;font-weight:700;cursor:pointer}
 .empty{padding:40px 0;color:var(--grey)}
 footer{max-width:1320px;margin:0 auto;padding:24px 20px 40px;border-top:2px solid var(--ink);color:var(--grey);font-size:14px}
@@ -135,6 +137,11 @@ footer h3{font-size:15px;color:var(--ink);margin:18px 0 4px}
  .topbar .presets{flex-wrap:nowrap;gap:6px}
  .presets button{padding:6px 10px;font-size:13px;white-space:nowrap}
  .tabs button{padding:8px 12px;font-size:15px;min-height:40px}
+ .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .tabs button{justify-content:space-between;padding:8px 10px;font-size:14px}
+ .tabs button+button{border-left:2px solid var(--ink)}
+ .tabs button:nth-child(even){border-left:0}
+ .tabs button:nth-child(n+3){border-top:0}
  main{padding:0 16px 40px}
 }
 </style>
@@ -215,7 +222,7 @@ function parseQ(q){const terms=[];q.toLowerCase().replace(/"([^"]+)"|(\S+)/g,(m,
 let QT=[];
 function match(r,skip,f0){
  const Fx=f0||F;const m=marks[r.id]||{};
- if(mode==='sv'?!r.sv:r.it===false)return false;
+ if(mode==='sv'?!r.sv:mode==='swe'?!r.swe:mode==='intl'?!r.intl:r.it===false)return false;
  if(view==='fav'&&!m.fav)return false;
  if(view==='applied'&&!m.applied)return false;
  if(view==='hidden'?!m.hid:m.hid)return false;
@@ -261,7 +268,7 @@ function row(r){
  const m=marks[r.id]||{};
  return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
   <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
-   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${r.sv?`<span class="b sv">${r.sv==='required'?'Svenska krävs':'Svenska merit'}</span>`:''}</div>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${r.sv?`<span class="b sv">${r.sv==='required'?'Svenska krävs':'Svenska merit'}</span>`:''}${r.intl&&!r.sv?'<span class="b intl">Internationell</span>':''}</div>
   </div>
   <div class="lc">${dot('en',r.en)}</div><div class="lc">${dot('cn',r.cn)}</div>
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div>
@@ -273,6 +280,7 @@ function detail(r){
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}">★ Stjärnmärk</button><button data-mk="applied" class="${m.applied?'on':''}">✓ Sökt</button><button data-mk="hid" class="${m.hid?'on':''}">⨯ Dölj</button></div>
   <h4>Engelska – ${EN[r.en]}</h4><div class="ev">${r.en_ev?esc(r.en_ev):'<i>Ingen mening om engelska hittades.</i>'}</div>
   ${r.sv?`<h4>Svenska – ${r.sv==='required'?'krävs':'merit'}</h4><div class="ev sv">${esc(r.sv_ev)}</div>`:''}
+  ${r.intl?`<h4>Internationell profil</h4><div class="ev">${esc(r.intl_ev)}</div>`:''}
   <h4>Kinesiska – ${CN[r.cn]}</h4><div class="ev cn">${r.cn_ev?esc(r.cn_ev):'<i>Kinesiska/mandarin nämns inte i annonsen.</i>'}</div>
   <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${enBadge(r)}${cnBadge(r)}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div><h4>Fakta</h4><div>${esc(r.seniority)} · ${esc(r.mode)} · ${esc(r.source)}${r.also?' (även '+r.also.map(a=>esc(a.source)).join(', ')+')':''} · ${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
   ${r.desc?`<h4>Annonstext</h4><div class="desc">${esc(r.desc)}${r.desc.length>=3500?'\n…':''}</div>`:'<h4>Annonstext</h4><div><i>Ingen text hämtad – öppna originalet.</i></div>'}
@@ -295,7 +303,7 @@ function apply(keepLimit){
  res.sort((a,b)=>dir*cmp(a,b));
  document.querySelectorAll('#lhead [data-s]').forEach(b=>{b.classList.toggle('on',b.dataset.s===s);b.classList.toggle('rev',b.dataset.s===s&&sortRev)});
  $('#shown').textContent=res.length;
- $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):(mode==='sv'&&!J.some(r=>r.sv)?'<li class="empty">Just nu finns ingen annons i Shanghai som efterfrågar svenska. Listan kontrolleras två gånger om dagen – annonser dyker upp här när de finns.</li>':'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>');
+ $('#list').innerHTML=res.length?res.slice(0,limit).map(row).join(''):(mode==='intl'&&!J.some(r=>r.intl)?'<li class="empty">Just nu finns ingen annons som tydligt söker folk utifrån (expat, visum, relocation, engelska som modersmål, europeiska språk). Listan kontrolleras två gånger om dagen.</li>':mode==='swe'&&!J.some(r=>r.swe)?'<li class="empty">Inga jobb från svenska bolag i Shanghai just nu.</li>':mode==='sv'&&!J.some(r=>r.sv)?'<li class="empty">Just nu finns ingen annons i Shanghai som efterfrågar svenska. Listan kontrolleras två gånger om dagen – annonser dyker upp här när de finns.</li>':'<li class="empty">Inga annonser matchar. Prova att släppa ett filter.</li>');
  $('#more').hidden=res.length<=limit;$('#more').textContent=`Visa fler (${res.length-limit} kvar)`;
  renderFacets();renderActive();renderPresets();renderTabs();
  FS[mode]=F;store.set('fs',FS);store.set('filters',{F,Q,age,onlySal,onlyDesc,sort:s,view});
@@ -308,9 +316,10 @@ function renderActive(){
 }
 function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort())}
 function renderTabs(){
- const nIt=J.filter(r=>r.it!==false&&r.en!=='unknown').length,nSv=J.filter(r=>r.sv).length;
- $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b></button>`;
- $('#total').textContent=mode==='sv'?nSv:nIt;$('#tot2').textContent=mode==='sv'?nSv:nIt;
+ const nIt=J.filter(r=>r.it!==false&&r.en!=='unknown').length,nSwe=J.filter(r=>r.swe).length,nIntl=J.filter(r=>r.intl).length,nSv=J.filter(r=>r.sv).length;
+ const N={it:nIt,intl:nIntl,swe:nSwe,sv:nSv};
+ $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="intl" class="${mode==='intl'?'on':''}" title="Annonser som nämner expat, visum, relocation, engelska som modersmål, europeiska språk, team i Europa eller att kinesiska inte krävs">Internationell profil <b>${nIntl}</b></button><button data-mode="swe" class="${mode==='swe'?'on':''}">Svenska bolag <b>${nSwe}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b></button>`;
+ $('#total').textContent=N[mode]??nIt;$('#tot2').textContent=N[mode]??nIt;
  $('#presets').hidden=mode==='sv';
 }
 function setMode(m){FS[mode]=F;mode=m;F=FS[m]||(m==='it'?JSON.parse(JSON.stringify(PRESETS[0].f)):{});store.set('mode',mode);store.set('fs',FS);openId=null;apply()}
@@ -349,13 +358,13 @@ function start(d){
  const s=store.get('filters',null);
  if(s){F=s.F||{};Q=s.Q||'';age=s.age||'all';onlySal=!!s.onlySal;onlyDesc=!!s.onlyDesc;view=s.view||'all';$('#sort').value=s.sort||'date';$('#q').value=Q}
  else F=JSON.parse(JSON.stringify(PRESETS[0].f));
- if(FS[mode])F=FS[mode];else if(mode==='sv')F={};
+ if(FS[mode])F=FS[mode];else if(mode!=='it')F={};
  $('#total').textContent=D.count;$('#tot2').textContent=D.count;
- $('#upd').textContent=`IT-annonser · uppdaterad ${D.updated} (Shanghaitid)`;
+ $('#upd').textContent=`Annonser · uppdaterad ${D.updated} (Shanghaitid)`;
  const cnt={},kind={};D.jobs.forEach(r=>{[{source:r.source},...(r.also||[])].forEach(x=>{cnt[x.source]=(cnt[x.source]||0)+1});kind[r.source]=r.srckind});
  const grp=k=>Object.entries(cnt).filter(([s])=>(kind[s]||'board')===k).sort((a,b)=>b[1]-a[1]);
  const emp=grp('employer'),brd=grp('board'),li=a=>a.map(([k,v])=>`<li>${esc(k)} <span>${v}</span></li>`).join('');
- $('#foot').innerHTML=`<h2>${Object.keys(cnt).length} källor med IT-jobb i Shanghai just nu</h2><p>Antal IT-annonser per källa efter dubblettrensning. Samma tjänst från flera källor räknas på varje källa men visas en gång i listan.</p><h3>Arbetsgivarnas egna jobbsidor (${emp.length})</h3><ul class="src">${li(emp)}</ul><h3>Jobbsajter (${brd.length})</h3><ul class="src">${li(brd)}</ul><p><b>Så läses språket:</b> krävs = annonsen säger att språket ska behärskas. Merit = ”plus”, ”preferred”. Engelsk annons = inget uttalat krav, men annonsen är skriven på engelska. Kinesiska krävs ej = annonsen säger det uttryckligen. Annonser skrivna på kinesiska räknas som att kinesiska krävs.</p>`;
+ $('#foot').innerHTML=`<h2>${Object.keys(cnt).length} källor med jobb i Shanghai just nu</h2><p>Antal annonser per källa efter dubblettrensning. Samma tjänst från flera källor räknas på varje källa men visas en gång i listan.</p><h3>Arbetsgivarnas egna jobbsidor (${emp.length})</h3><ul class="src">${li(emp)}</ul><h3>Jobbsajter (${brd.length})</h3><ul class="src">${li(brd)}</ul><p><b>Så läses språket:</b> krävs = annonsen säger att språket ska behärskas. Merit = ”plus”, ”preferred”. Engelsk annons = inget uttalat krav, men annonsen är skriven på engelska. Kinesiska krävs ej = annonsen säger det uttryckligen. Annonser skrivna på kinesiska räknas som att kinesiska krävs.</p>`;
  bind();apply();
  store.set('lastVisit',D.today);
 }
