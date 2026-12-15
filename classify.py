@@ -319,11 +319,15 @@ INTL_NEG = re.compile(r"(?i)visa\s+sponsorship\s*:?\s*no\b|relocation\s*:?\s*no\
 
 def intl_profile(text):
     """Söker arbetsgivaren folk utifrån? Returnerar (True/False, bevis)."""
-    # "VISA Sponsorship: No" står ofta på två rader – ta bort sådana nej innan texten delas i meningar
-    text = re.sub(r"(?i)(visa\s+sponsorship|relocation)\s*:?\s*(no|n/a|none|not\s+applicable)\b", " ", text or "")
+    # Formulärfält som "VISA Sponsorship: No", "Relocation Assistance Provided: No" eller tomma fält
+    # ("VISA Sponsorship:" utan värde) står ofta över flera rader. Ja-svar görs om till en mening,
+    # nej-svar och tomma fält tas bort innan texten delas i meningar.
+    lab = r"(visa\s+sponsorship|relocation(\s+assistance)?(\s+provided)?|work\s+permit\s+sponsorship)"
+    text = re.sub(rf"(?i){lab}\s*:\s*yes\b", r"\1 available.", text or "")
+    text = re.sub(rf"(?i){lab}\s*:\s*((no|n/a|none|not\s+applicable)\b)?", " ", text)
     for s in sentences(text):
         s = s[:600]
-        if INTL_NEG.search(s):
+        if INTL_NEG.search(s) or "{insert" in s.lower():  # mallar som "{insert country-specific VISA}"
             continue
         if any(p.search(s) for p in INTL_POS):
             return True, _snip(s)
