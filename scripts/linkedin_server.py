@@ -28,7 +28,7 @@ OUT = os.path.join(OUT_DIR, "linkedin.json")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0 Safari/537.36")
 BUDGET_S = 50 * 60  # hela körningen max 50 min, så att filen är klar före GitHub-körningen
-MAX_BLOCKS = 15     # så många 429/999-svar innan vi slutar fråga denna körning
+MAX_BLOCKS = 40     # så många 429/999-svar innan vi slutar fråga denna körning
 T0 = time.time()
 BLOCKS = [0]
 
@@ -50,7 +50,7 @@ def get(url, sleep=2.0, tries=3):
         except urllib.error.HTTPError as e:
             if e.code in (429, 999, 500, 502, 503):
                 BLOCKS[0] += 1
-                wait = 20 * (i + 1)
+                wait = 45 * (i + 1)  # LinkedIn släpper efter en stund om man väntar
                 log("  HTTP", e.code, "– väntar", wait, "s (spärrar hittills:", BLOCKS[0], ")")
                 time.sleep(wait)
                 continue
@@ -82,7 +82,7 @@ def list_jobs(cfg):
             url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords="
                    + urllib.parse.quote(kw) + "&location=Shanghai&geoId=" + cfg["geo"]
                    + "&f_TPR=r2592000&start=" + str(page * 25))
-            body = get(url, sleep=1.5)
+            body = get(url, sleep=3.0)
             if not body or not body.strip():
                 break
             cards = re.split(r"<li[\s>]", body)[1:]
@@ -114,7 +114,7 @@ def list_jobs(cfg):
 
 
 def detail(jid):
-    body = get("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/" + jid, sleep=3.0)
+    body = get("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/" + jid, sleep=4.0)
     if not body:
         return None
     m = re.search(r'class="show-more-less-html__markup[^"]*"[^>]*>(.*?)</div>\s*<button', body, re.S) or \
