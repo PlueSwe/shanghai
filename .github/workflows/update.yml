@@ -21,6 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Notera starttid och antal jobb före
+        run: |
+          echo "START_TID=$(date +%s)" >> "$GITHUB_ENV"
+          echo "ANTAL_FORE=$(python3 -c 'import json;print(json.load(open("data/jobs.json")).get("count",""))' 2>/dev/null)" >> "$GITHUB_ENV"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,9 +43,11 @@ jobs:
           restore-keys: details-
 
       - name: Hämta jobb
+        id: hamta
         env:
           PYTHONIOENCODING: utf-8
-        run: python -u fetch_jobs.py
+        # Utskriften sparas också i run.log så att mejlrapporten kan citera den (pipefail är på som standard)
+        run: python -u fetch_jobs.py 2>&1 | tee run.log
 
       - name: Spara annonscache
         if: always()
@@ -50,6 +57,7 @@ jobs:
           key: details-${{ github.run_id }}
 
       - name: Committa data
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -69,6 +77,7 @@ jobs:
           fi
 
       - name: Publicera på jobb.shade.se
+        id: publicera
         env:
           SSH_KEY: ${{ secrets.ODERLAND_SSH_KEY }}
         run: |
@@ -78,3 +87,20 @@ jobs:
           ssh-keyscan -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null
           JOBB_DEPLOY_KEY=~/.ssh/deploy_key bash scripts/deploy_site.sh main --yes
           curl -fsS -o /dev/null -w "jobb.shade.se svarar %{http_code}\n" https://jobb.shade.se/jobs.json
+
+      # Mejl efter varje körning – klar, misslyckad eller avbruten. Samma SMTP-hemligheter som i butikspriser.
+      - name: Mejla rapport
+        if: always()
+        env:
+          STEG_HAMTA: ${{ steps.hamta.outcome }}
+          STEG_COMMIT: ${{ steps.commit.outcome }}
+          STEG_PUBLICERA: ${{ steps.publicera.outcome }}
+          KORNING_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LOGGFIL: run.log
+          SMTP_VARD: ${{ secrets.SMTP_VARD }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_ANV: ${{ secrets.SMTP_ANV }}
+          SMTP_LOSEN: ${{ secrets.SMTP_LOSEN }}
+          RAPPORT_FRAN: ${{ secrets.RAPPORT_FRAN }}
+          RAPPORT_TILL: ${{ secrets.RAPPORT_TILL }}
+        run: python3 scripts/notify.py
