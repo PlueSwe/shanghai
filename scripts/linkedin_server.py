@@ -33,6 +33,7 @@ BUDGET_S = 50 * 60  # hela körningen max 50 min, så att filen är klar före G
 MAX_BLOCKS = 40     # så många 429/999-svar innan vi slutar fråga denna körning
 T0 = time.time()
 BLOCKS = [0]
+WAIT = [45]  # sekunder att vänta efter en spärr (ökas i läget 'texter')
 
 
 def log(*a):
@@ -52,7 +53,7 @@ def get(url, sleep=2.0, tries=3):
         except urllib.error.HTTPError as e:
             if e.code in (429, 999, 500, 502, 503):
                 BLOCKS[0] += 1
-                wait = 45 * (i + 1)  # LinkedIn släpper efter en stund om man väntar
+                wait = WAIT[0] * (i + 1)  # LinkedIn släpper efter en stund om man väntar
                 log("  HTTP", e.code, "– väntar", wait, "s (spärrar hittills:", BLOCKS[0], ")")
                 time.sleep(wait)
                 continue
@@ -170,6 +171,7 @@ def main():
         # spärrar efter ett par hundra frågor i följd. Listan behålls som den är.
         global MAX_BLOCKS, BUDGET_S
         MAX_BLOCKS, BUDGET_S = 6, 25 * 60
+        WAIT[0] = 180  # hellre få frågor med långa pauser än många spärrar
         prev = load(OUT, {})
         jobs = [{k: v for k, v in j.items() if k != "detail"} for j in prev.get("jobs", [])]
         if not jobs:
@@ -179,7 +181,11 @@ def main():
         jobs = list_jobs(cfg)
         log("Listan klar: %d jobb, %d spärrar" % (len(jobs), BLOCKS[0]))
     todo = [j for j in jobs if j["id"] not in cache]
-    todo.sort(key=lambda j: not j["_sv_hint"])  # svenska-sökningar först
+    # Viktigast först: svenska-sökningar, sedan IT-titlar på engelska; titlar på kinesiska sist (kräver kinesiska ändå)
+    it = re.compile(r"(?i)\bit\b|software|developer|engineer|data|cloud|devops|security|network|infrastructure|"
+                    r"architect|sap|system|product manager|program manager|ai\b|machine learning")
+    cjk = re.compile("[\u4e00-\u9fff]")
+    todo.sort(key=lambda j: (not j["_sv_hint"], not it.search(j["title"]), bool(cjk.search(j["title"]))))
     got = 0
     for j in todo:
         if BLOCKS[0] >= MAX_BLOCKS or time.time() - T0 > BUDGET_S:
