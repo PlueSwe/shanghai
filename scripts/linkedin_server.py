@@ -6,7 +6,8 @@ Sökorden kommer från linkedin_config.json (skapas ur sources.py när skriptet 
 Annonstexter sparas i linkedin_cache.json så att bara nya annonser hämtas.
 Resultatet läggs i ~/jobb.shade.se/wd/linkedin.json, som GitHub-körningen läser.
 
-  python3 linkedin_server.py
+  python3 linkedin_server.py          # sök och hämta lista (+ annonstexter så långt det går)
+  python3 linkedin_server.py texter   # bara annonstexter som saknas, i en liten omgång (cron varje timme)
 """
 import fcntl
 import html
@@ -114,8 +115,8 @@ def list_jobs(cfg):
     return list(seen.values())
 
 
-def detail(jid):
-    body = get("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/" + jid, sleep=4.0)
+def detail(jid, sleep=4.0):
+    body = get("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/" + jid, sleep=sleep)
     if not body:
         return None
     m = re.search(r'class="show-more-less-html__markup[^"]*"[^>]*>(.*?)</div>\s*<button', body, re.S) or \
@@ -163,8 +164,20 @@ def main():
         log("linkedin_config.json saknas")
         return 1
     cache = load(CACHE, {})
-    jobs = list_jobs(cfg)
-    log("Listan klar: %d jobb, %d spärrar" % (len(jobs), BLOCKS[0]))
+    texter = "texter" in sys.argv[1:]
+    if texter:
+        # Bara annonstexter för senaste listan – körs varje timme i små omgångar, eftersom LinkedIn
+        # spärrar efter ett par hundra frågor i följd. Listan behålls som den är.
+        global MAX_BLOCKS, BUDGET_S
+        MAX_BLOCKS, BUDGET_S = 6, 25 * 60
+        prev = load(OUT, {})
+        jobs = [{k: v for k, v in j.items() if k != "detail"} for j in prev.get("jobs", [])]
+        if not jobs:
+            log("Ingen lista än – kör utan 'texter' först")
+            return 0
+    else:
+        jobs = list_jobs(cfg)
+        log("Listan klar: %d jobb, %d spärrar" % (len(jobs), BLOCKS[0]))
     todo = [j for j in jobs if j["id"] not in cache]
     todo.sort(key=lambda j: not j["_sv_hint"])  # svenska-sökningar först
     got = 0
@@ -172,7 +185,7 @@ def main():
         if BLOCKS[0] >= MAX_BLOCKS or time.time() - T0 > BUDGET_S:
             log("  slutar hämta annonstexter (spärr eller tidsgräns) –", len(todo) - got, "kvar till nästa körning")
             break
-        d = detail(j["_detail"][1])
+        d = detail(j["_detail"][1], sleep=7.0 if texter else 4.0)
         if d and d["description"]:
             cache[j["id"]] = d
             got += 1
@@ -187,7 +200,9 @@ def main():
             j["detail"] = cache[j["id"]]
     os.makedirs(OUT_DIR, exist_ok=True)
     if jobs:  # skriv aldrig över en bra fil med en tom lista
-        save(OUT, {"generated": datetime.now(timezone.utc).isoformat(), "blocks": BLOCKS[0], "jobs": jobs})
+        now = datetime.now(timezone.utc).isoformat()
+        gen = load(OUT, {}).get("generated", now) if texter else now  # "generated" = när listan hämtades
+        save(OUT, {"generated": gen, "texts_updated": now, "blocks": BLOCKS[0], "jobs": jobs})
     log("Klart: %d jobb, %d med annonstext (%d nya), %d spärrar, %.0f min"
         % (len(jobs), sum(1 for j in jobs if "detail" in j), got, BLOCKS[0], (time.time() - T0) / 60))
     return 0

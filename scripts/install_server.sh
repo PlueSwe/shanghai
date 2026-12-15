@@ -29,8 +29,14 @@ else
 fi
 LI1="0 5 * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py > li.log 2>&1  # shanghai-li"
 LI2="0 13 * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py > li.log 2>&1  # shanghai-li"
+LI3="30 * * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py texter > li-texter.log 2>&1  # shanghai-li-texter"
 CUR=$(crontab -l 2>/dev/null || true)
-if echo "$CUR" | grep -q "# shanghai-li"; then
+if ! echo "$CUR" | grep -q "# shanghai-li-texter"; then
+  { echo "$CUR" | grep -v '^$' || true; echo "$LI3"; } | crontab -
+  echo "Rad för LinkedIn-annonstexter (varje timme) tillagd."
+  CUR=$(crontab -l)
+fi
+if echo "$CUR" | grep -q "# shanghai-li\$"; then
   echo "LinkedIn-raderna finns redan."
   NY_LI=0
 else
