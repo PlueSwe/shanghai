@@ -8,6 +8,7 @@ Resultatet läggs i ~/jobb.shade.se/wd/linkedin.json, som GitHub-körningen läs
 
   python3 linkedin_server.py
 """
+import fcntl
 import html
 import json
 import os
@@ -151,6 +152,12 @@ def save(p, obj):
 
 
 def main():
+    lock = open(os.path.join(HERE, "linkedin.lock"), "w")
+    try:  # bara en körning åt gången – två samtidiga fördubblar spärrarna
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        log("En annan LinkedIn-körning pågår redan – avslutar")
+        return 0
     cfg = load(CONFIG, None)
     if not cfg:
         log("linkedin_config.json saknas")

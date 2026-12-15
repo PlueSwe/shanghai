@@ -42,6 +42,7 @@ crontab -l | grep -E "shanghai-wd|shanghai-li|CRON_TZ"
 echo "Serverns tid: $(date)  (UTC: $(date -u +%H:%M))"
 cd ~/shanghai-wd
 if [ "$NY_LI" = 1 ] || [ ! -f ~/jobb.shade.se/wd/linkedin.json ]; then
+  pkill -f linkedin_server.py 2>/dev/null && sleep 2 || true  # aldrig två samtidigt
   setsid nohup "$PY" linkedin_server.py > li.log 2>&1 < /dev/null &
   echo "Första LinkedIn-körningen startad i bakgrunden (logg ~/shanghai-wd/li.log)"
 fi
