@@ -1,0 +1,38 @@
+name: Installera på servern
+
+# Kopierar Workday- och LinkedIn-hämtningen till Oderland-servern och lägger in cron-raderna
+# (scripts/install_server.sh). Kör igen när sökord eller företagslistor ändrats.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  installera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Installera
+        env:
+          SSH_KEY: ${{ secrets.ODERLAND_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null
+          JOBB_DEPLOY_KEY=~/.ssh/deploy_key bash scripts/install_server.sh
+      - name: Kontrollera efter två minuter
+        env:
+          SSH_KEY: ${{ secrets.ODERLAND_SSH_KEY }}
+        run: |
+          sleep 120
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes sv469sha@ftp.shade.se \
+            'echo "--- LinkedIn-loggen:"; tail -n 15 ~/shanghai-wd/li.log 2>/dev/null || echo "(ingen logg än)"'

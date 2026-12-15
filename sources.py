@@ -105,7 +105,40 @@ LI_KEYWORDS = [
 LI_GEO = "102772228"  # Shanghai, China
 
 
+LI_SERVER_URL = "https://jobb.shade.se/wd/linkedin.json"
+
+
+def linkedin_from_server():
+    """LinkedIn spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/linkedin_server.py)."""
+    r = get(LI_SERVER_URL + f"?t={int(time.time())}", base_sleep=0.1, retries=2)
+    if not r or r.status_code != 200:
+        return None
+    try:
+        d = r.json()
+        gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
+    except Exception:
+        return None
+    age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
+    if age_h > 20 or not d.get("jobs"):
+        log(f"  LinkedIn-filen från servern är {age_h:.0f} h gammal eller tom – hämtar direkt i stället")
+        return None
+    out, n_det = [], 0
+    for j in d["jobs"]:
+        j["_detail"] = tuple(j["_detail"])
+        det = j.pop("detail", None)
+        if det:
+            PRELOAD[j["id"]] = det
+            n_det += 1
+        out.append(j)
+    log(f"  LinkedIn via Oderland-servern: {len(out)} jobb ({n_det} med annonstext), "
+        f"{d.get('blocks', 0)} spärrar på servern")
+    return out
+
+
 def linkedin_list(max_pages=6):
+    srv = linkedin_from_server()
+    if srv is not None:
+        return srv
     seen = {}
     DEADLINE["www.linkedin.com"] = time.time() + 15 * 60  # listan max 15 min
 
