@@ -327,7 +327,9 @@ def intl_profile(text):
     text = re.sub(rf"(?i){lab}\s*:\s*((no|n/a|none|not\s+applicable)\b)?", " ", text)
     for s in sentences(text):
         s = s[:600]
-        if INTL_NEG.search(s) or "{insert" in s.lower():  # mallar som "{insert country-specific VISA}"
+        low = s.lower()
+        # mallar som "{insert country-specific VISA}" eller "… is optional, use this sentence wherever …"
+        if INTL_NEG.search(s) or "{insert" in low or "use this sentence" in low or "is optional" in low:
             continue
         if any(p.search(s) for p in INTL_POS):
             return True, _snip(s)
