@@ -27,7 +27,8 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null
+          ssh-keyscan -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null || true
+          grep -q . ~/.ssh/known_hosts || { echo "Servern svarar inte på ssh-keyscan just nu"; exit 1; }
           JOBB_DEPLOY_KEY=~/.ssh/deploy_key bash scripts/install_server.sh
       - name: Kontrollera efter två minuter
         env:
