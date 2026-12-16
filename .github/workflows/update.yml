@@ -84,9 +84,17 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null
-          JOBB_DEPLOY_KEY=~/.ssh/deploy_key bash scripts/deploy_site.sh main --yes
-          curl -fsS -o /dev/null -w "jobb.shade.se svarar %{http_code}\n" https://jobb.shade.se/jobs.json
+          # Oderland svarar ibland inte på en enskild GitHub-server – försök igen med paus i stället för att ge upp
+          for i in 1 2 3 4 5; do
+            if ssh-keyscan -T 20 -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null && grep -q . ~/.ssh/known_hosts \
+               && JOBB_DEPLOY_KEY=~/.ssh/deploy_key bash scripts/deploy_site.sh main --yes; then
+              ok=1; break
+            fi
+            echo "Försök $i: Oderland svarar inte – väntar $((i*60)) s"; sleep $((i*60))
+          done
+          [ "${ok:-}" = 1 ] || { echo "Kunde inte nå Oderland efter 5 försök"; exit 1; }
+          curl -fsS --retry 5 --retry-delay 30 --retry-all-errors -o /dev/null \
+            -w "jobb.shade.se svarar %{http_code}\n" https://jobb.shade.se/jobs.json
 
       # Mejl efter varje körning – klar, misslyckad eller avbruten. Samma SMTP-hemligheter som i butikspriser.
       - name: Mejla rapport

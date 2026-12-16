@@ -110,13 +110,15 @@ LI_SERVER_URL = "https://jobb.shade.se/wd/linkedin.json"
 
 def linkedin_from_server():
     """LinkedIn spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/linkedin_server.py)."""
-    r = get(LI_SERVER_URL + f"?t={int(time.time())}", base_sleep=0.1, retries=2)
+    r = get(LI_SERVER_URL, base_sleep=5, retries=4)
     if not r or r.status_code != 200:
+        log(f"  Kunde inte hämta {LI_SERVER_URL} ({r.status_code if r else 'inget svar'}) – hämtar direkt i stället")
         return None
     try:
         d = r.json()
         gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
     except Exception:
+        log(f"  {LI_SERVER_URL} gav inte giltig data (troligen Oderlands skyddssida) – hämtar direkt i stället")
         return None
     age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
     if age_h > 20 or not d.get("jobs"):
@@ -268,13 +270,15 @@ WD_FROM_SERVER = False
 def workday_from_server():
     """Workday spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/workday_server.py)."""
     global WD_FROM_SERVER
-    r = get(WD_SERVER_URL + f"?t={int(time.time())}", base_sleep=0.1, retries=2)
+    r = get(WD_SERVER_URL, base_sleep=5, retries=4)
     if not r or r.status_code != 200:
+        log(f"  Kunde inte hämta {WD_SERVER_URL} ({r.status_code if r else 'inget svar'}) – hämtar direkt i stället")
         return None
     try:
         d = r.json()
         gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
     except Exception:
+        log(f"  {WD_SERVER_URL} gav inte giltig data (troligen Oderlands skyddssida) – hämtar direkt i stället")
         return None
     age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
     if age_h > 20:

@@ -10,6 +10,7 @@ import json
 import os
 import re
 import smtplib
+import socket
 import sys
 import time
 from email.message import EmailMessage
@@ -94,18 +95,33 @@ def skicka(amne, text):
     m = EmailMessage()
     m["Subject"], m["From"], m["To"] = amne, fran, till
     m.set_content(text)
-    try:
-        # 465 är krypterad från start; 587 börjar öppet och lyfts med starttls()
-        if port == 465:
-            s = smtplib.SMTP_SSL(vard, port, timeout=60)
-        else:
-            s = smtplib.SMTP(vard, port, timeout=60)
-            s.starttls()
-        with s:
-            s.login(anv, losen)
-            s.send_message(m)
-    except Exception as e:
-        print(f"Mejlet kunde inte skickas: {e!r}")
+    fel = None
+    for forsok in range(1, 5):
+        if forsok == 2:
+            # "Network is unreachable" beror ofta på att servern saknar IPv6 – tvinga IPv4 från andra försöket
+            _orig = socket.getaddrinfo
+            socket.getaddrinfo = lambda h, p, fam=0, *a, **k: _orig(h, p, socket.AF_INET, *a, **k)
+        try:
+            # 465 är krypterad från start; 587 börjar öppet och lyfts med starttls()
+            if port == 465:
+                s = smtplib.SMTP_SSL(vard, port, timeout=60)
+            else:
+                s = smtplib.SMTP(vard, port, timeout=60)
+                s.starttls()
+            with s:
+                s.login(anv, losen)
+                s.send_message(m)
+            break
+        except smtplib.SMTPAuthenticationError as e:
+            print(f"Mejlet kunde inte skickas – fel användarnamn/lösenord: {e!r}")
+            return False
+        except Exception as e:
+            fel = e
+            print(f"Försök {forsok}: mejlet gick inte iväg ({e!r})")
+            if forsok < 4:
+                time.sleep(20 * forsok)
+    else:
+        print(f"Mejlet kunde inte skickas: {fel!r}")
         return False
     print("Mejlet skickat.")
     return True
