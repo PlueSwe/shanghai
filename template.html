@@ -193,6 +193,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('shjobs.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('shjobs.'+k,JSON.stringify(v))}catch(e){}}};
 
+const SVL={required:'Svenska krävs',merit:'Svenska merit',nordic:'Nordiskt språk'};
 const EN={required:'Engelska krävs',implied:'Engelsk annons',merit:'Engelska merit',unknown:'Engelska okänt'};
 const CN={not_required:'Kinesiska krävs ej',unknown:'Kinesiska ej nämnt',merit:'Kinesiska merit',required:'Kinesiska krävs'};
 const AGE=[['all','Alla datum'],['1','Senaste dygnet'],['3','Senaste 3 dagarna'],['7','Senaste veckan'],['14','Senaste 2 veckorna'],['30','Senaste månaden'],['90','Senaste 3 månaderna']];
@@ -268,7 +269,7 @@ function row(r){
  const m=marks[r.id]||{};
  return `<li class="job ${m.hid?'hid':''}" data-id="${esc(r.id)}">
   <div><button class="t" data-open="${esc(r.id)}" aria-expanded="${openId===r.id}">${esc(r.title)}</button>
-   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${r.sv?`<span class="b sv">${r.sv==='required'?'Svenska krävs':'Svenska merit'}</span>`:''}${r.intl&&!r.sv?'<span class="b intl">Internationell</span>':''}</div>
+   <div class="meta"><span class="co">${esc(r.company)}</span><span class="dot">·</span><span class="ro">${esc(r.role)}</span><span class="dot">·</span><span>${fmtDate(r)}</span>${r._new?'<span class="b new">Ny</span>':''}${r.sv?`<span class="b sv">${SVL[r.sv]}</span>`:''}${r.intl&&!r.sv?'<span class="b intl">Internationell</span>':''}</div>
   </div>
   <div class="lc">${dot('en',r.en)}</div><div class="lc">${dot('cn',r.cn)}</div>
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}" aria-label="Stjärnmärk" title="Stjärnmärk">★</button><button data-mk="applied" class="${m.applied?'on':''}" aria-label="Markera som sökt" title="Markera som sökt">✓</button><button data-mk="hid" class="${m.hid?'on':''}" aria-label="Dölj" title="Dölj">⨯</button></div>
@@ -279,7 +280,7 @@ function detail(r){
  return `<div class="det">
   <div class="acts"><button data-mk="fav" class="${m.fav?'on':''}">★ Stjärnmärk</button><button data-mk="applied" class="${m.applied?'on':''}">✓ Sökt</button><button data-mk="hid" class="${m.hid?'on':''}">⨯ Dölj</button></div>
   <h4>Engelska – ${EN[r.en]}</h4><div class="ev">${r.en_ev?esc(r.en_ev):'<i>Ingen mening om engelska hittades.</i>'}</div>
-  ${r.sv?`<h4>Svenska – ${r.sv==='required'?'krävs':'merit'}</h4><div class="ev sv">${esc(r.sv_ev)}</div>`:''}
+  ${r.sv?`<h4>${SVL[r.sv]}</h4><div class="ev sv">${esc(r.sv_ev)}</div>`:''}
   ${r.intl?`<h4>Internationell profil</h4><div class="ev">${esc(r.intl_ev)}</div>`:''}
   <h4>Kinesiska – ${CN[r.cn]}</h4><div class="ev cn">${r.cn_ev?esc(r.cn_ev):'<i>Kinesiska/mandarin nämns inte i annonsen.</i>'}</div>
   <div class="badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${enBadge(r)}${cnBadge(r)}${r.emp!=='Heltid'?`<span class="b fl">${esc(r.emp)}</span>`:''}${r.salary?`<span class="b fl">${esc(r.salary)}</span>`:''}${r.flags.map(f=>`<span class="b fl">${esc(f)}</span>`).join('')}</div><h4>Fakta</h4><div>${esc(r.seniority)} · ${esc(r.mode)} · ${esc(r.source)}${r.also?' (även '+r.also.map(a=>esc(a.source)).join(', ')+')':''} · ${esc(r.location)} · ${esc(r.emp)} · publicerad ${esc(r.posted||'okänt')} · först sedd ${esc(r.first_seen)}${r.industry?' · '+esc(r.industry):''}${r.applicants?' · '+esc(r.applicants):''}${r.recruiter?' · via rekryterare/anonym':''}</div>
@@ -318,7 +319,7 @@ function same(a,b){return JSON.stringify([...(a||[])].sort())===JSON.stringify([
 function renderTabs(){
  const nIt=J.filter(r=>r.it!==false&&r.en!=='unknown').length,nSwe=J.filter(r=>r.swe).length,nIntl=J.filter(r=>r.intl).length,nSv=J.filter(r=>r.sv).length;
  const N={it:nIt,intl:nIntl,swe:nSwe,sv:nSv};
- $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="intl" class="${mode==='intl'?'on':''}" title="Annonser som nämner expat, visum, relocation, engelska som modersmål, europeiska språk, team i Europa eller att kinesiska inte krävs">Internationell profil <b>${nIntl}</b></button><button data-mode="swe" class="${mode==='swe'?'on':''}">Svenska bolag <b>${nSwe}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska önskvärt <b>${nSv}</b></button>`;
+ $('#tabs').innerHTML=`<button data-mode="it" class="${mode==='it'?'on':''}">IT-jobb <b>${nIt}</b></button><button data-mode="intl" class="${mode==='intl'?'on':''}" title="Annonser som nämner expat, visum, relocation, engelska som modersmål, europeiska språk, team i Europa eller att kinesiska inte krävs">Internationell profil <b>${nIntl}</b></button><button data-mode="swe" class="${mode==='swe'?'on':''}">Svenska bolag <b>${nSwe}</b></button><button data-mode="sv" class="${mode==='sv'?'on':''}">Svenska / nordiskt <b>${nSv}</b></button>`;
  $('#total').textContent=N[mode]??nIt;$('#tot2').textContent=N[mode]??nIt;
  $('#presets').hidden=mode==='sv';
 }
