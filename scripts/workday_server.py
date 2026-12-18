@@ -65,6 +65,26 @@ def shanghai(s):
     return "shanghai" in s or "上海" in s
 
 
+def location_facet(d):
+    """Hittar Workday-filtret för Shanghai (ort), annars Kina (land), i ett svar från /jobs."""
+    best = {}
+
+    def walk(facets):
+        for f in facets or []:
+            param = f.get("facetParameter", "")
+            for v in f.get("values") or []:
+                if v.get("facetParameter"):  # grupp med underfilter
+                    walk([v])
+                    continue
+                desc = (v.get("descriptor") or "").lower()
+                if "shanghai" in desc or "上海" in desc:
+                    best.setdefault("ort", {}).setdefault(param, []).append(v.get("id"))
+                elif desc in ("china", "中国", "china mainland", "mainland china") and "ountry" in param:
+                    best.setdefault("land", {}).setdefault(param, []).append(v.get("id"))
+    walk((d or {}).get("facets"))
+    return best.get("ort") or best.get("land")
+
+
 def main():
     tenants = json.load(open(TENANTS, encoding="utf-8"))
     cache = json.load(open(CACHE, encoding="utf-8")) if os.path.exists(CACHE) else {}
@@ -72,14 +92,14 @@ def main():
     for name, host, tenant, site in tenants:
         base = "https://%s.myworkdayjobs.com/wday/cxs/%s/%s" % (host, tenant, site)
         n = 0
-        for q, sv in (("Shanghai", False), ("Swedish", True)):
-            offset, total = 0, None
+
+        def search(q, sv, facets):
+            """Bläddrar igenom en sökning och lägger Shanghai-jobben i jobs. None = svarade inte."""
+            found, offset, total = 0, 0, None
             while offset < 600:
-                d = req(base + "/jobs", {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": q})
+                d = req(base + "/jobs", {"appliedFacets": facets, "limit": 20, "offset": offset, "searchText": q})
                 if d is None:
-                    if offset == 0 and not sv:
-                        failed.append(name)
-                    break
+                    return None if offset == 0 else found
                 posts = d.get("jobPostings") or []
                 for p in posts:
                     loc, path = p.get("locationsText", ""), p.get("externalPath", "")
@@ -90,12 +110,26 @@ def main():
                                  "url": "https://%s.myworkdayjobs.com/%s%s" % (host, site, path),
                                  "posted": p.get("postedOn", ""), "source": "%s (Workday)" % name,
                                  "_detail": ["workday", base + path], "_sv_hint": sv})
-                    n += 1
+                    found += 1
                 offset += 20
                 if total is None:
                     total = d.get("total") or 0
                 if offset >= total or not posts:
                     break
+            return found
+
+        r = search("Shanghai", False, {})
+        if r is None:
+            failed.append(name)
+        else:
+            n += r
+            if r == 0:
+                # En del bolag (t.ex. Novartis) söker inte på ort i fritexten – filtrera på ort/land i stället
+                f = location_facet(req(base + "/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""}))
+                if f:
+                    log("  %s: söker via filtret %s" % (name, f))
+                    n += search("", False, f) or 0
+        n += search("Swedish", True, {}) or 0
         log("Workday %s: %d" % (name, n))
 
     # unika id:n (Shanghai-sökningen först)

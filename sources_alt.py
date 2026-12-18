@@ -12,7 +12,7 @@ Verifierade 2026-12:
   Paradox (__PRELOAD_STATE__)       – Nike
   m-cloud/CWS jobsapi               – DXC Technology
   beesite JSON                      – Deutsche Bank
-  Drupal HTML-tabell                – Novartis
+  Drupal HTML-tabell                – Novartis (avstängd: Cloudflare-spärr, tas via Workday)
 Inget publikt alternativ (403/JS/bara Workday): Intel, Pfizer, Autodesk, HP, Cadence, Visa, KLA,
 Logitech, Shell, Workday, Broadcom, Marvell, Analog Devices, Elekta, Ambarella.
 AstraZeneca: careers.astrazeneca.com listar inga jobb i Kinas fastland.
@@ -296,7 +296,7 @@ def _parts():
     yield "Nike", nike_list
     yield "DXC Technology", dxc_list
     yield "Deutsche Bank", db_list
-    yield "Novartis", novartis_list
+    # Novartis: novartis.com har Cloudflare-spärr sedan 2026-12-17 – hämtas via Workday på Oderland i stället
 
 
 def alt_list():
