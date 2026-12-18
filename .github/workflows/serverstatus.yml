@@ -1,0 +1,28 @@
+name: Serverstatus
+
+# Visar loggarna från Oderland-servern (Workday, LinkedIn) och kör scripts/server_kolla.py där.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  kolla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kolla servern
+        env:
+          SSH_KEY: ${{ secrets.ODERLAND_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          for i in 1 2 3; do ssh-keyscan -T 20 -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null && grep -q . ~/.ssh/known_hosts && break; sleep 30; done
+          SSH="ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes sv469sha@ftp.shade.se"
+          $SSH 'cd ~/shanghai-wd; echo "--- Workday (run.log):"; grep -E "^Workday|Klart|fel|FEL" run.log | tail -n 60;
+                echo "--- LinkedIn lista (li.log):"; tail -n 25 li.log; echo "--- LinkedIn texter:"; tail -n 8 li-texter.log'
+          echo "--- Kontroll från servern:"
+          $SSH 'python3 -' < scripts/server_kolla.py

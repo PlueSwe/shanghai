@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Felsökning som körs PÅ Oderland-servern (Python 3.6, bara standardbiblioteket) av arbetsflödet
+"Serverstatus": provar Novartis Workday och novartis.com därifrån."""
+import json
+import urllib.request
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+
+def fetch(url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/json, text/html",
+                                                        "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=30) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+    except Exception as e:
+        return None, repr(e)
+
+
+base = "https://novartis.wd3.myworkdayjobs.com/wday/cxs/novartis/Novartis_Careers/jobs"
+for q in ("Shanghai", "China", ""):
+    code, t = fetch(base, {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q})
+    print("Novartis Workday, sök '%s': HTTP %s" % (q, code))
+    try:
+        d = json.loads(t)
+        print("  totalt:", d.get("total"))
+        for p in d.get("jobPostings", [])[:8]:
+            print("  -", p.get("title"), "|", p.get("locationsText"), "|", p.get("externalPath"))
+        for f in d.get("facets", []):
+            if "ocation" in f.get("facetParameter", ""):
+                vals = [v for v in f.get("values", []) if "hang" in json.dumps(v, ensure_ascii=False).lower()
+                        or "china" in json.dumps(v, ensure_ascii=False).lower()]
+                print("  facett", f.get("facetParameter"), json.dumps(vals, ensure_ascii=False)[:800])
+    except Exception:
+        print("  ", t[:200].replace("\n", " "))
+
+code, t = fetch("https://www.novartis.com/careers/career-search?search_api_fulltext=Shanghai&page=0")
+print("novartis.com karriärsök: HTTP %s, %s" % (code, "Cloudflare-spärr" if "Just a moment" in t else "%d tecken" % len(t)))

@@ -33,6 +33,7 @@ BUDGET_S = 50 * 60  # hela körningen max 50 min, så att filen är klar före G
 MAX_BLOCKS = 40     # så många 429/999-svar innan vi slutar fråga denna körning
 T0 = time.time()
 BLOCKS = [0]
+KEEP_S = 4 * 24 * 3600  # så länge ett jobb behålls efter att det senast syntes i en lista
 WAIT = [45]  # sekunder att vänta efter en spärr (ökas i läget 'texter')
 
 
@@ -79,7 +80,10 @@ def first(pattern, s):
 
 def list_jobs(cfg):
     seen = {}
-    for kw in cfg["sv"] + cfg["kw"]:
+    # Turas om vilket sökord som går först, så att inte samma sökord alltid faller bort när LinkedIn spärrar
+    kws = cfg["kw"]
+    r = int(time.time() // (6 * 3600)) % max(len(kws), 1)
+    for kw in cfg["sv"] + kws[r:] + kws[:r]:
         n = 0
         for page in range(6):
             url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords="
@@ -179,7 +183,21 @@ def main():
             return 0
     else:
         jobs = list_jobs(cfg)
-        log("Listan klar: %d jobb, %d spärrar" % (len(jobs), BLOCKS[0]))
+        now_ts = time.time()
+        for j in jobs:
+            j["seen"] = now_ts
+        # Behåll jobb från förra listan som inte syntes nu (oftast för att LinkedIn spärrade innan sökningen
+        # hann dit) – i upp till KEEP_S sedan de senast syntes. Annars hoppar antalet upp och ner mellan körningar.
+        ids = {j["id"] for j in jobs}
+        kept = 0
+        for j in load(OUT, {}).get("jobs", []):
+            seen = j.get("seen") or now_ts
+            if j["id"] not in ids and now_ts - seen < KEEP_S:
+                j = {k: v for k, v in j.items() if k != "detail"}
+                j["seen"] = seen
+                jobs.append(j)
+                kept += 1
+        log("Listan klar: %d jobb (%d sparade från tidigare listor), %d spärrar" % (len(jobs), kept, BLOCKS[0]))
     todo = [j for j in jobs if j["id"] not in cache]
     # Viktigast först: svenska-sökningar, sedan IT-titlar på engelska; titlar på kinesiska sist (kräver kinesiska ändå)
     it = re.compile(r"(?i)\bit\b|software|developer|engineer|data|cloud|devops|security|network|infrastructure|"
