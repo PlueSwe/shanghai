@@ -270,22 +270,32 @@ def is_recruiter(company):
 
 
 # ------------------------------------------------------------------ Svenska
-SV_WORD = re.compile(r"(?i)\bswedish\b|svenska|瑞典语|瑞典文|scandinavian\s+language|nordic\s+language")
+SV_WORD = re.compile(r"(?i)\bswedish\b|svenska|瑞典语|瑞典文")
+# Vagare: nordiska/skandinaviska språk, danska, norska (svenskar förstår ofta dessa)
+NORD_WORD = re.compile(r"(?i)\b(scandinavian|nordic)[\s/-]+(\w+[\s/-]+)?(language|speak)|"
+                       r"\b(danish|norwegian)\b|北欧语|北欧语言|斯堪的纳维亚语|丹麦语|挪威语")
 SV_LANG = re.compile(r"(?i)language|speak|spoken|written|writing|fluen|proficien|native|bilingual|verbal|communicat|"
                      r"command\s+of|skills?\b|level|mother\s+tongue|svenska|语|knowledge\s+of")
 
 
 def swedish_profile(text):
-    """Krävs eller meriteras svenska? Returnerar (nivå, bevis) där nivå är required/merit/''."""
+    """Efterfrågas svenska (eller nordiskt språk)? Returnerar (nivå, bevis).
+    nivå: required/merit (svenska nämns) eller nordic (nordiskt/skandinaviskt språk, danska, norska) eller ''."""
     best, ev = "", ""
+    rank = {"": 0, "nordic": 1, "merit": 2, "required": 3}
     for s in sentences(text or ""):
         s = s[:600]
-        if not SV_WORD.search(s):
+        if SV_WORD.search(s):
+            if not (SV_LANG.search(s) or re.search(r"(?i)language", s)):
+                continue  # t.ex. "Swedish company", "Swedish market"
+            lvl = "merit" if PLUS.search(s) and not HARD.search(s) else "required"
+        elif NORD_WORD.search(s):
+            if not SV_LANG.search(s):
+                continue  # "Nordic market", "Danish company"
+            lvl = "nordic"
+        else:
             continue
-        if not (SV_LANG.search(s) or re.search(r"(?i)svenska|瑞典语|瑞典文|language", s)):
-            continue  # t.ex. "Swedish company", "Swedish market"
-        lvl = "merit" if PLUS.search(s) and not HARD.search(s) else "required"
-        if not best or (lvl == "required" and best == "merit"):
+        if rank[lvl] > rank[best]:
             best, ev = lvl, _snip(s)
     return best, ev
 
