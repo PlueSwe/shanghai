@@ -6,6 +6,7 @@ import html as htmllib
 import json
 import re
 import time
+import os
 import random
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -105,20 +106,49 @@ LI_KEYWORDS = [
 LI_GEO = "102772228"  # Shanghai, China
 
 
+def server_json(url, env_name):
+    """Läser en fil från Oderland-servern. Helst den som arbetsflödet redan hämtat över SSH (sökväg i env_name),
+    annars via HTTPS – med nya försök om Oderlands robotskydd svarar med en HTML-sida i stället för JSON."""
+    path = os.environ.get(env_name, "")
+    if path and os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            d["generated"]
+            log(f"  {url.rsplit('/', 1)[-1]} hämtad över SSH")
+            return d
+        except Exception as e:
+            log(f"  {path} gick inte att läsa ({e.__class__.__name__}) – provar HTTPS")
+    for i in range(3):
+        r = get(url, base_sleep=5, retries=4)
+        if r is not None and r.status_code == 200:
+            try:
+                d = r.json()
+                d["generated"]
+                return d
+            except Exception:
+                why = "Oderlands skyddssida" if "<html" in r.text[:500].lower() else "ogiltig JSON"
+        else:
+            why = f"HTTP {r.status_code}" if r is not None else "inget svar"
+        log(f"  {url} försök {i + 1}: {why}")
+        if i < 2:
+            time.sleep(45)
+    log(f"  {url} gick inte att hämta – hämtar direkt i stället")
+    return None
+
+
 LI_SERVER_URL = "https://jobb.shade.se/wd/linkedin.json"
 
 
 def linkedin_from_server():
     """LinkedIn spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/linkedin_server.py)."""
-    r = get(LI_SERVER_URL, base_sleep=5, retries=4)
-    if not r or r.status_code != 200:
-        log(f"  Kunde inte hämta {LI_SERVER_URL} ({r.status_code if r else 'inget svar'}) – hämtar direkt i stället")
+    d = server_json(LI_SERVER_URL, "LI_FIL")
+    if d is None:
         return None
     try:
-        d = r.json()
         gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
     except Exception:
-        log(f"  {LI_SERVER_URL} gav inte giltig data (troligen Oderlands skyddssida) – hämtar direkt i stället")
+        log("  serverfilen saknar giltig tidsstämpel – hämtar direkt i stället")
         return None
     age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
     if age_h > 20 or not d.get("jobs"):
@@ -270,15 +300,13 @@ WD_FROM_SERVER = False
 def workday_from_server():
     """Workday spärrar GitHubs servrar – Oderland-servern hämtar i stället (scripts/workday_server.py)."""
     global WD_FROM_SERVER
-    r = get(WD_SERVER_URL, base_sleep=5, retries=4)
-    if not r or r.status_code != 200:
-        log(f"  Kunde inte hämta {WD_SERVER_URL} ({r.status_code if r else 'inget svar'}) – hämtar direkt i stället")
+    d = server_json(WD_SERVER_URL, "WD_FIL")
+    if d is None:
         return None
     try:
-        d = r.json()
         gen = datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))
     except Exception:
-        log(f"  {WD_SERVER_URL} gav inte giltig data (troligen Oderlands skyddssida) – hämtar direkt i stället")
+        log("  serverfilen saknar giltig tidsstämpel – hämtar direkt i stället")
         return None
     age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
     if age_h > 20:

@@ -42,10 +42,35 @@ jobs:
           key: details-${{ github.run_id }}
           restore-keys: details-
 
+      # Workday- och LinkedIn-filerna från Oderland hämtas över SSH: via HTTPS svarar Oderlands robotskydd
+      # ibland med en HTML-sida till GitHubs servrar. Går det inte provar fetch_jobs.py HTTPS i stället.
+      - name: Hämta serverfiler från Oderland
+        continue-on-error: true
+        env:
+          SSH_KEY: ${{ secrets.ODERLAND_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh "$RUNNER_TEMP/srv"
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          for i in 1 2 3; do
+            if ssh-keyscan -T 20 -H ftp.shade.se >> ~/.ssh/known_hosts 2>/dev/null && grep -q . ~/.ssh/known_hosts; then
+              ok=1
+              for f in workday linkedin; do
+                ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=30 \
+                  sv469sha@ftp.shade.se "cat ~/jobb.shade.se/wd/$f.json" > "$RUNNER_TEMP/srv/$f.json" || ok=
+              done
+              [ -n "$ok" ] && break
+            fi
+            echo "Försök $i: Oderland svarar inte över SSH – väntar $((i*30)) s"; sleep $((i*30))
+          done
+          ls -l "$RUNNER_TEMP/srv"
+
       - name: Hämta jobb
         id: hamta
         env:
           PYTHONIOENCODING: utf-8
+          WD_FIL: ${{ runner.temp }}/srv/workday.json
+          LI_FIL: ${{ runner.temp }}/srv/linkedin.json
         # Utskriften sparas också i run.log så att mejlrapporten kan citera den (pipefail är på som standard)
         run: python -u fetch_jobs.py 2>&1 | tee run.log
 

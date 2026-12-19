@@ -33,7 +33,7 @@ def logglinjer(path):
     except OSError:
         return [], ""
     rader = text.splitlines()
-    nyckel = re.compile(r"Klart:|via Oderland|svarade inte|spärrar|tidsgräns|FEL|Traceback|Error|Svenska bolag totalt")
+    nyckel = re.compile(r"Klart:|via Oderland|över SSH|gick inte att hämta|svarade inte|spärrar|tidsgräns|FEL|Traceback|Error|Svenska bolag totalt")
     return [r.strip() for r in rader if nyckel.search(r)][:25], "\n".join(rader[-15:])
 
 
