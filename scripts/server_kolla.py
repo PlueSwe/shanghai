@@ -71,5 +71,10 @@ for parent, prm, desc, vid, cnt in hits:
         for p in (d.get("jobPostings") or [])[:5]:
             print("    -", p.get("title"), "|", p.get("locationsText"))
 
+for q in ("REQ-10093525", "REQ-10085342", "Lead Data Scientist, Gen-AI Expert"):
+    code, t = fetch(base, {"appliedFacets": {}, "limit": 5, "offset": 0, "searchText": q})
+    d = json.loads(t) if code == 200 else {}
+    print("  sök %r: totalt %s %s" % (q, d.get("total"), [(p.get("title"), p.get("locationsText")) for p in d.get("jobPostings") or []]))
+
 code, t = fetch("https://www.novartis.com/careers/career-search?search_api_fulltext=Shanghai&page=0")
 print("novartis.com karriärsök: HTTP %s, %s" % (code, "Cloudflare-spärr" if "Just a moment" in t else "%d tecken" % len(t)))
