@@ -37,5 +37,17 @@ for q in ("Shanghai", "China", ""):
     except Exception:
         print("  ", t[:200].replace("\n", " "))
 
+# Med landsfiltret Kina (id från facetten ovan)
+code, t = fetch(base, {"appliedFacets": {"locationCountry": ["6cb77610a8a543aea2d6bc10457e35d4"]}, "limit": 20,
+                       "offset": 0, "searchText": ""})
+print("Novartis Workday, filter Kina: HTTP %s" % code)
+try:
+    d = json.loads(t)
+    print("  totalt:", d.get("total"))
+    for p in d.get("jobPostings", []):
+        print("  -", p.get("title"), "|", p.get("locationsText"), "|", p.get("externalPath"))
+except Exception:
+    print("  ", t[:300].replace("\n", " "))
+
 code, t = fetch("https://www.novartis.com/careers/career-search?search_api_fulltext=Shanghai&page=0")
 print("novartis.com karriärsök: HTTP %s, %s" % (code, "Cloudflare-spärr" if "Just a moment" in t else "%d tecken" % len(t)))
