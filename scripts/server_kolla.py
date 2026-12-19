@@ -49,5 +49,27 @@ try:
 except Exception:
     print("  ", t[:300].replace("\n", " "))
 
+# Alla filter som nämner Kina/Shanghai, och prova olika nycklar
+code, t = fetch(base, {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
+hits = []
+def walk(fs, parent=""):
+    for f in fs or []:
+        prm = f.get("facetParameter", "")
+        for v in f.get("values") or []:
+            if v.get("facetParameter"):
+                walk([v], prm)
+            elif any(w in (v.get("descriptor") or "").lower() for w in ("china", "shanghai")):
+                hits.append((parent, prm, v.get("descriptor"), v.get("id"), v.get("count")))
+walk(json.loads(t).get("facets"))
+for h in hits:
+    print("  filter:", h)
+for parent, prm, desc, vid, cnt in hits:
+    for key in {prm, parent} - {""}:
+        code, t = fetch(base, {"appliedFacets": {key: [vid]}, "limit": 20, "offset": 0, "searchText": ""})
+        d = json.loads(t) if code == 200 else {}
+        print("  %s=%s (%s): totalt %s" % (key, desc, cnt, d.get("total")))
+        for p in (d.get("jobPostings") or [])[:5]:
+            print("    -", p.get("title"), "|", p.get("locationsText"))
+
 code, t = fetch("https://www.novartis.com/careers/career-search?search_api_fulltext=Shanghai&page=0")
 print("novartis.com karriärsök: HTTP %s, %s" % (code, "Cloudflare-spärr" if "Just a moment" in t else "%d tecken" % len(t)))
