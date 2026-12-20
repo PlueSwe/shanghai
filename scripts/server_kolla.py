@@ -78,3 +78,11 @@ for q in ("REQ-10093525", "REQ-10085342", "Lead Data Scientist, Gen-AI Expert"):
 
 code, t = fetch("https://www.novartis.com/careers/career-search?search_api_fulltext=Shanghai&page=0")
 print("novartis.com karriärsök: HTTP %s, %s" % (code, "Cloudflare-spärr" if "Just a moment" in t else "%d tecken" % len(t)))
+
+# AMD (svarar inte GitHubs servrar)
+code, t = fetch("https://careers.amd.com/api/jobs?location=Shanghai&limit=50&page=1")
+try:
+    d = json.loads(t)
+    print("AMD: HTTP %s, totalCount %s, på sidan %d" % (code, d.get("totalCount"), len(d.get("jobs") or [])))
+except Exception:
+    print("AMD: HTTP %s, %s" % (code, t[:150].replace("\n", " ")))
