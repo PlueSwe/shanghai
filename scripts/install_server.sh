@@ -27,8 +27,8 @@ else
   { echo "$CUR" | grep -v '^$' || true; echo "CRON_TZ=UTC"; echo "$LINE1"; echo "$LINE2"; } | crontab -
   echo "Cron-rader tillagda:"
 fi
-LI1="0 5 * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py > li.log 2>&1  # shanghai-li"
-LI2="0 13 * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py > li.log 2>&1  # shanghai-li"
+# LinkedIn-listan: några sökord varje hel timme (läget 'del') i stället för allt två gånger per dygn
+LI1="0 * * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py del > li.log 2>&1  # shanghai-li"
 LI3="30 * * * * cd \$HOME/shanghai-wd && $PY linkedin_server.py texter > li-texter.log 2>&1  # shanghai-li-texter"
 CUR=$(crontab -l 2>/dev/null || true)
 if ! echo "$CUR" | grep -q "# shanghai-li-texter"; then
@@ -36,20 +36,22 @@ if ! echo "$CUR" | grep -q "# shanghai-li-texter"; then
   echo "Rad för LinkedIn-annonstexter (varje timme) tillagd."
   CUR=$(crontab -l)
 fi
-if echo "$CUR" | grep -q "# shanghai-li\$"; then
-  echo "LinkedIn-raderna finns redan."
+if echo "$CUR" | grep -qF "$LI1"; then
+  echo "LinkedIn-raden finns redan."
   NY_LI=0
 else
-  { echo "$CUR" | grep -v '^$' || true; echo "$LI1"; echo "$LI2"; } | crontab -
-  echo "LinkedIn-rader tillagda."
-  NY_LI=1
+  # byt ut ev. äldre LinkedIn-rader (två gånger per dygn) mot raden varje timme
+  { echo "$CUR" | grep -v '^$' | grep -v "# shanghai-li\$" || true; echo "$LI1"; } | crontab -
+  echo "LinkedIn-raden (varje timme) inlagd."
+  NY_LI=0
+  [ -f ~/jobb.shade.se/wd/linkedin.json ] || NY_LI=1
 fi
 crontab -l | grep -E "shanghai-wd|shanghai-li|CRON_TZ"
 echo "Serverns tid: $(date)  (UTC: $(date -u +%H:%M))"
 cd ~/shanghai-wd
 if [ "$NY_LI" = 1 ] || [ ! -f ~/jobb.shade.se/wd/linkedin.json ]; then
   pkill -f linkedin_server.py 2>/dev/null && sleep 2 || true  # aldrig två samtidigt
-  setsid nohup "$PY" linkedin_server.py > li.log 2>&1 < /dev/null &
+  setsid nohup "$PY" linkedin_server.py del > li.log 2>&1 < /dev/null &
   echo "Första LinkedIn-körningen startad i bakgrunden (logg ~/shanghai-wd/li.log)"
 fi
 if [ ! -f ~/jobb.shade.se/wd/workday.json ]; then

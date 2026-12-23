@@ -101,7 +101,7 @@ LI_KEYWORDS = [
     "SAP", "solution architect", "android", "iOS", "embedded software", "firmware",
     "product manager technical", "technical program manager", "infrastructure engineer",
     "database", "game developer", "C++", "Java", "Python", "golang", "salesforce",
-    "business intelligence", "system engineer", "english speaking IT",
+    "business intelligence", "system engineer", "english speaking IT", "AMD",
 ]
 LI_GEO = "102772228"  # Shanghai, China
 
